@@ -12,28 +12,36 @@
 <p class="small">Pick your character</p><div class="avpick" id="em"></div><p class="small avnote" id="lknote"></p>
 <button class="primary" id="go">Join</button><p id="msg" class="err" role="alert"></p>
 <p class="small" style="text-align:center">Your team code puts you on Red or Blue automatically.</p></section>
-<section id="game" class="hide"><div id="play"></div><button class="alt" id="callbtn" style="margin-top:14px">Join call (audio)</button><div id="call"></div></section>
+<section id="game" class="hide"><div id="play"><p class="small" id="conn" style="text-align:center">Connecting to the game&hellip;</p></div><button class="alt" id="callbtn" style="margin-top:14px">Join call (audio)</button><div id="call"></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script><script src="lamp.js"></script><script src="feud-ui.js"></script><script src="call.js"></script><script src="sound.js"></script><script src="react.js"></script><script src="celebrate.js"></script><script src="spline.js"></script>
+<script src="config.js"></script><script src="lamp.js"></script><script src="feud-ui.js"></script><script src="call.js"></script><script src="sound.js"></script><script src="react.js"></script><script src="celebrate.js"></script><script src="progress.js"></script><script src="spline.js"></script>
 <script>
 const EM=window.AVATARS;
 const ERR={nickname_taken:'That name is taken. Try another one.',invalid_code:"We couldn't find that code. Check the screen and try again.",bad_nickname:'Please use 2 to 20 characters for your name.',bad_emoji:'Please pick an emoji.',net:'Connection problem. Try again.'};
+{const c=new URLSearchParams(location.search).get('c');if(c&&g('code'))g('code').value=c.replace(/\D/g,'').slice(0,6)}
 let gid,T,D,me,uid,em=EM[0],drawn='',TSEQ=-1,TSTART=0,PK;
 g('brand').innerHTML=wordmark();
-PK=Av.picker(g('em'),g('lknote'),{cur:em,level:1,onPick:e=>{em=e}});Av.level().then(l=>{PK.level=l});
+PK=Av.picker(g('em'),g('lknote'),{cur:em,level:1,onPick:e=>{em=e}});Av.level().then(l=>{PK.level=l;window.__lvl=l});
 async function anon(){const{data:{session}}=await sb.auth.getSession();if(!session){const{error}=await sb.auth.signInAnonymously();if(error)throw error}const{data:{user}}=await sb.auth.getUser();uid=user&&user.id}
 async function tryJoin(code,nick,emoji){try{await anon();const{data,error}=await sb.rpc('feud_join',{p_code:code,p_nick:nick,p_emoji:emoji});if(error||!data)return'net';if(!data.ok)return data.error;
  localStorage.feud=JSON.stringify({code,nick,emoji});gid=data.game_id;T=data.team;me=data;g('join').classList.add('hide');g('game').classList.remove('hide');
  sb.channel('f'+gid).on('postgres_changes',{event:'UPDATE',schema:'public',table:'feud_games',filter:'id=eq.'+gid},refresh).subscribe();setInterval(refresh,3000);refresh();return''}catch(e){return'net'}}
 g('go').onclick=async()=>{g('msg').textContent='';g('go').disabled=true;const e=await tryJoin(g('code').value.trim(),g('nick').value,em);g('go').disabled=false;if(e)g('msg').textContent=ERR[e]||ERR.net};
 (async()=>{loadTheme();const s=localStorage.feud&&JSON.parse(localStorage.feud);if(s){const e=await tryJoin(s.code,s.nick,s.emoji);if(e==='invalid_code')localStorage.removeItem('feud')}})();
-async function refresh(){const{data}=await sb.from('feud_games').select('question,status,buzzed_team,buzzed_by,active,mode,phase,ctrl_team,bank,strikes,turn_user,turn_name,fo_names,fo_red,fo_blue,has_pending,last_try,red_score,blue_score,turn_seq,turn_secs').eq('id',gid).single();if(data){D=data;if(D.turn_seq!==TSEQ){TSEQ=D.turn_seq;TSTART=Date.now()}draw()}}
+const FULL='question,status,buzzed_team,buzzed_by,active,mode,phase,ctrl_team,bank,strikes,turn_user,turn_name,fo_names,fo_red,fo_blue,has_pending,last_try,red_score,blue_score,turn_seq,turn_secs,ended,winner',BASIC='question,status,buzzed_team,buzzed_by,active,red_score,blue_score';
+async function refresh(){let r=await sb.from('feud_games').select(FULL).eq('id',gid).single();
+ if(r.error)r=await sb.from('feud_games').select(BASIC).eq('id',gid).single();
+ if(r.data){D=Object.assign({mode:'manual',phase:'idle',strikes:0,turn_secs:0,ended:false},r.data);if(D.turn_seq!==TSEQ){TSEQ=D.turn_seq;TSTART=Date.now()}draw()}
+ else if(!D)g('play').innerHTML='<h2>Can&rsquo;t reach the game</h2><p>Check your connection, or ask the host to check the Beacon setup.</p><button class="primary" id="retry">Try again</button>'}
 function draw(){const k=JSON.stringify(D);if(k===drawn)return;drawn=k;
  const mine=!!uid&&D.turn_user===uid,lt=D.last_try,myName=me.emoji+' '+me.nickname,isFo=!!uid&&(uid===D.fo_red||uid===D.fo_blue),other=D.ctrl_team==='red'?'BLUE':'RED';
  const form=(msg,btn)=>`<h2>${msg}</h2><input id="ans" maxlength="60" placeholder="Type your answer" autocomplete="off" aria-label="Your answer"><button class="primary" id="send">${btn}</button><p id="fm" class="err" role="alert"></p>`;
  const last=lt?`<p class="small">${esc(lt.name)}: &ldquo;${esc(lt.text)}&rdquo; ${lt.res==='hit'?'&#10003; +'+lt.pts:lt.res==='miss'?'&#10007;':'&hellip; the host is checking'}</p>`:'';
  let body;
+ if(D.ended){const w=D.winner,mn=w===T,tie=w==='tie',col=w==='red'?'#FF6B6B':w==='blue'?'#5AA9FF':'#FFC857';
+  g('play').className='';g('play').innerHTML=`<div class="winov" style="--wc:${col}66"><div class="rays"></div>${Av.html(me.emoji,{size:110,cls:mn||tie?'cheer':'shake',name:me.nickname})}<h1>${tie?'IT&rsquo;S A TIE!':(w==='red'?'RED':'BLUE')+' TEAM WINS!'}</h1><div class="sc">Red ${D.red_score} &middot; Blue ${D.blue_score}</div><p>${tie?'Great game, everyone!':mn?'Your team won. Well played, '+esc(me.nickname)+'!':'Good game! Your team will get them next time.'}</p><button class="primary" id="wclose">Continue</button></div>`;
+  if(!window.__fa){window.__fa=1;try{confettiBurst(mn?120:50);if(window.Sound&&Sound.cheer&&(mn||tie))Sound.cheer()}catch(_){}Progress.awardFeud(gid,me.nickname)}return}
  if(!D.active)body='<h2>This game has ended.</h2><p>Ask the host for a new team code.</p>';
  else if(D.mode!=='auto'){
   if(D.status==='open')body='<button class="buzz" id="buzz">BUZZ</button><p>Be fast! First team to buzz answers.</p>';
@@ -51,7 +59,7 @@ function draw(){const k=JSON.stringify(D);if(k===drawn)return;drawn=k;
  else body='<h2>Get ready</h2><p>Waiting for the host to start the face-off.</p>';
  const mood=mine?'hop':(lt&&lt.name===myName?(lt.res==='hit'?'cheer':lt.res==='miss'?'shake':'think'):'');
  g('play').className='t'+T[0];
- g('play').innerHTML=`<div class="band">${T==='red'?'RED':'BLUE'} TEAM &middot; ${D.red_score||0} - ${D.blue_score||0}</div>${Av.html(me.emoji,{size:92,cls:mood,name:me.nickname})}${mine&&D.turn_secs>0&&!D.has_pending&&D.phase!=='over'?'<div class="tbar" id="tb"><i></i></div>':''}<b>${esc(me.nickname)}</b><h2>${esc(D.question)}</h2>${body}${last}`;
+ g('play').innerHTML=`<div class="band">${T==='red'?'RED':'BLUE'} TEAM &middot; ${D.red_score||0} - ${D.blue_score||0}</div>${Av.html(me.emoji,{size:92,cls:(mood+' '+auraOf(window.__lvl||1)).trim(),name:me.nickname})}${mine&&D.turn_secs>0&&!D.has_pending&&D.phase!=='over'?'<div class="tbar" id="tb"><i></i></div>':''}<b>${esc(me.nickname)}</b><h2>${esc(D.question)}</h2>${body}${last}`;
  if(mine&&g('ans'))setTimeout(()=>{const a=g('ans');a&&a.focus()},50)}
 g('callbtn').onclick=()=>Call.toggle(g('call'),gid,true);
 setInterval(()=>{const b=g('tb');if(!b||!D||!(D.turn_secs>0))return;const fr=Math.max(0,1-(Date.now()-TSTART)/1000/D.turn_secs);b.firstChild.style.width=(fr*100)+'%';b.classList.toggle('low',fr<.3)},250);
@@ -59,6 +67,6 @@ async function sendAns(){const a=g('ans');if(!a||!a.value.trim())return;const b=
  const{data,error}=await sb.rpc('feud_submit',{p_game:gid,p_text:a.value});
  if(error||!data||!data.ok){b.disabled=false;g('fm').textContent=data&&data.error==='not_your_turn'?'It is not your turn any more.':'Could not send. Try again.';drawn='';refresh();return}
  if(data.res==='hit'&&navigator.vibrate)navigator.vibrate([60,40,60]);drawn='';refresh()}
-g('play').onclick=async e=>{if(e.target.closest('#send')){sendAns();return}if(!e.target.closest('#buzz'))return;navigator.vibrate&&navigator.vibrate(60);await sb.rpc('feud_buzz',{p_game:gid});drawn='';refresh()};
+g('play').onclick=async e=>{if(e.target.closest('#wclose')){g('play').innerHTML=`<h2>Thanks for playing!</h2><p>Final score: Red ${D.red_score} &middot; Blue ${D.blue_score}</p><p class="small">Your XP and level are saved on the Me page.</p><a class="alt" href="profile.html" style="display:block;text-align:center;padding:14px;border-radius:16px;text-decoration:none">Open my profile</a>`;return}if(e.target.closest('#retry')){refresh();return}if(e.target.closest('#send')){sendAns();return}if(!e.target.closest('#buzz'))return;navigator.vibrate&&navigator.vibrate(60);await sb.rpc('feud_buzz',{p_game:gid});drawn='';refresh()};
 g('play').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='ans')sendAns()};
 </script><script src="fx.js" defer></script><script src="bg3d.js" defer></script><script src="shell.js" defer></script><script>React.listen(()=>typeof gid!=='undefined'&&gid?'react-feud-'+gid:null);</script></body></html>

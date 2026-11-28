@@ -17,5 +17,5 @@ function bar(get,cel){const d=document.createElement('div');d.setAttribute('role
   b.onclick=()=>{let n=null;try{n=get()}catch(_){}if(!n||Date.now()-last<600)return;last=Date.now();send(n,k)};d.appendChild(b)});
  if(cel){const t=document.createElement('button');t.type='button';t.textContent='\u{1F3C6}';t.title='Celebrate winners';t.setAttribute('aria-label','Celebrate the winners');t.style.cssText='font-size:1.6rem;line-height:1;padding:6px 9px;border:0;border-radius:14px;background:rgba(255,200,87,.25);cursor:pointer;width:auto';
   t.onclick=()=>{let n=null,p=null;try{n=get();p=cel()}catch(_){}if(!n||!p)return;ch(n).send({type:'broadcast',event:'celebrate',payload:p});Celebrate.show(p)};d.appendChild(t)}
- document.body.appendChild(d);listen(get)}
+ if(window.Dock){d.style.cssText='display:flex;gap:4px;justify-content:center;flex-wrap:wrap;padding:0;background:none;border:0';Dock.add(d)}else document.body.appendChild(d);listen(get)}
 return{bar,listen,show}})();

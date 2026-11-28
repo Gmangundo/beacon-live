@@ -1,5 +1,6 @@
 window.Progress=(()=>{
-const BL={first_game:'First game',podium:'Podium finish',champion:'Champion',on_fire:'3-day streak',regular:'Regular (5 games)',rising_star:'Rising star (level 5)'};
+const BL={first_game:'First game',podium:'Podium finish',champion:'Champion',on_fire:'3-day streak',regular:'Regular (5 games)',rising_star:'Rising star (level 5)',feud_win:'Feud champion'};
+const BADGES={first_game:['\u{1F3AE}','Finish your first game'],podium:['\u{1F3C5}','Finish in the top 3 of a quiz'],champion:['\u{1F3C6}','Win a quiz'],on_fire:['\u{1F525}','Play on 3 days in a row'],regular:['\u{2B50}','Play 5 games'],rising_star:['\u{1F31F}','Reach level 5'],feud_win:['\u{1F451}','Win a Family Feud game']};
 const el=(t,css,txt)=>{const e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;return e};
 function card(d,name){const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d'),gr=x.createLinearGradient(0,0,1080,1350);gr.addColorStop(0,'#1B1440');gr.addColorStop(1,'#070A14');x.fillStyle=gr;x.fillRect(0,0,1080,1350);
  x.fillStyle='#FFC857';x.font='800 54px sans-serif';x.fillText('BEACON',80,120);x.textAlign='center';x.fillStyle='#fff';x.font='900 300px sans-serif';x.fillText('#'+d.rank,540,620);
@@ -28,5 +29,11 @@ function moment(d){const prev=Math.floor(Math.sqrt(Math.max(0,(d.total||0)-(d.xp
  if(nb.length){const r=el('div','display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px');nb.forEach(b=>r.appendChild(el('span','padding:8px 16px;border-radius:999px;background:rgba(255,200,87,.18);border:1px solid rgba(255,200,87,.6);font-weight:800',BL[b]||b)));box.appendChild(r)}
  const b=el('button','margin-top:14px;padding:14px 32px;border:0;border-radius:18px;background:linear-gradient(180deg,#FFD479,#FF9F1C);color:#2A1700;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer;width:auto','Continue');b.type='button';b.onclick=()=>ov.remove();box.appendChild(b);
  ov.appendChild(box);document.body.appendChild(ov);b.focus();if(window.Sound&&Sound.cheer)Sound.cheer()}
-async function award(S,name){try{const{data}=await sb.rpc('award_session',{p_session:S});if(data&&data.ok){toast(data,name);setTimeout(()=>moment(data),900)}return data}catch(_){}}
-return{award,share,moment,BL}})();
+function notice(t){const n=el('div','position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:131;max-width:min(92vw,460px);padding:12px 18px;border-radius:16px;background:rgba(40,12,12,.95);border:1px solid rgba(255,120,120,.6);color:#fff;font-weight:600;font-size:.9rem;text-align:center',t);n.setAttribute('role','status');document.body.appendChild(n);setTimeout(()=>n.remove(),9000)}
+async function claim(fn,arg,name){try{const{data,error}=await sb.rpc(fn,arg);
+  if(data&&data.ok){toast(data,name);setTimeout(()=>moment(data),900)}
+  else if(!data||(data.error&&data.error!=='already'&&data.error!=='not_in_game'))notice('Your result could not be saved ('+((data&&data.error)||(error&&error.message)||'no reply from the server')+'). Ask the host to check the Beacon setup.');
+  return data}catch(e){notice('Your result could not be saved. Check your connection.')}}
+const award=(S,name)=>claim('award_session',{p_session:S},name);
+const awardFeud=(G,name)=>claim('feud_award',{p_game:G},name);
+return{award,awardFeud,share,moment,BL,BADGES}})();

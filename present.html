@@ -97,7 +97,7 @@ function paint(){const st=ses.status,q=ses.current_question;let h='';
  else{const shown=st==='revealed';
   h=`<p class="small">Question ${q.index+1} of ${q.total}</p><h1 style="font-size:clamp(1.8rem,5vw,3.6rem)">${esc(q.prompt)}</h1>${st==='question'?'<div class="ring" id="ringwrap"><span id="tm"></span></div>':''}<p>${res?res.answered:0} of ${res?res.participants:0} answered</p>${resultsBlock(q,shown)}`}
  if(st==='question'){const stage=g('stage');stage.style.transition='none';stage.style.opacity=1;stage.style.transform='none';stage.innerHTML=h;if(g('qr'))g('qr').appendChild(qrEl)}
- else fadeSwap(g('stage'),h,()=>{if(g('qr'))g('qr').appendChild(qrEl);g('stage').querySelectorAll('.fillbar').forEach(el=>requestAnimationFrame(()=>requestAnimationFrame(()=>el.style.width=el.dataset.w+'%')))});
+ else fadeSwap(g('stage'),h,()=>{if(g('qr'))g('qr').appendChild(qrEl);Race.run(g('stage'))});
  const nx=(ses.current_index+1)>=total?['end','Finish session']:['next','Next question'];
  const B={lobby:[['next','Start first question']],question:[['lock','Lock answers','alt'],['reveal','Reveal answer']],locked:[['reveal','Reveal answer']],revealed:[['board','Show leaderboard','alt'],nx],leaderboard:[nx],ended:[]}[st];
  g('bar').innerHTML=B.map(b=>`<button class="${b[2]||'primary'}" data-a="${b[0]}">${b[1]}</button>`).join('');

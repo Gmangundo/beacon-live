@@ -46,6 +46,9 @@ async function refresh(){try{const[a,b]=await Promise.all([sb.from('sessions').s
 function optsFor(q){return q.kind==='true_false'?TF:q.options}
 function ansHtml(q,ci,tx){if(q.kind==='word_cloud')return`<div class="card"><p class="small">Your answer</p><b>${esc(tx)}</b></div>`;
  const o=optsFor(q);return`<p class="opt ${CL[ci]}" style="padding:14px 18px;border-radius:16px"><b>${SH[ci]}</b>${esc(o[ci])}</p>`}
+let ST={n:0,q:-1};
+function streakLoad(){try{const j=JSON.parse(sessionStorage.getItem('lampStreak'+S)||'null');if(j)ST=j}catch(_){}}
+function streakSave(){try{sessionStorage.setItem('lampStreak'+S,JSON.stringify(ST))}catch(_){}}
 async function draw(){const k=[ses.status,ses.current_index,stt.choice_index,stt.text_answer,stt.removed].join();if(k===drawn)return;drawn=k;g('note').textContent='';
  const q=ses.current_question,box=g('box');
  if(stt.removed){box.innerHTML='<h2>You were removed from this session.</h2>';return}
@@ -58,19 +61,19 @@ async function draw(){const k=[ses.status,ses.current_index,stt.choice_index,stt
    if(q.kind==='rating')inner=`<div class="scale">${[1,2,3,4,5].map((n,i)=>`<button data-r="${i}">${n}</button>`).join('')}</div><div class="row small" style="justify-content:space-between"><span>${esc(q.options[0])}</span><span>${esc(q.options[1])}</span></div>`;
    else if(q.kind==='word_cloud')inner=`<input id="wc" maxlength="40" placeholder="Type your answer" aria-label="Your answer" autocomplete="off"><button class="primary" id="wcgo">Send</button>`;
    else{const o=optsFor(q);inner=`<div class="opts">${o.map((op,i)=>`<button class="opt ${CL[i]}" data-i="${i}" aria-label="Option ${i+1}: ${esc(op)}"><b>${SH[i]}</b>${esc(op)}</button>`).join('')}</div>`}
-   box.style.transition='none';box.style.opacity=1;box.style.transform='none';box.innerHTML=`<p class="small">Question ${q.index+1} of ${q.total}</p><h2>${esc(q.prompt)}</h2><div class="ring" id="ringwrap"><span id="tm"></span></div>${inner}`}}
+   box.style.transition='none';box.style.opacity=1;box.style.transform='none';streakLoad();box.innerHTML=`${ST.n>=2?`<p><span class="flame"><b>&#128293;</b> ${ST.n} in a row</span></p>`:''}<p class="small">Question ${q.index+1} of ${q.total}</p><h2>${esc(q.prompt)}</h2><div class="ring" id="ringwrap"><span id="tm"></span></div>${inner}`}}
  else if(ses.status==='locked')fadeSwap(box,'<h2>Answers are in!</h2><p>Waiting for the reveal...</p>');
  else if(ses.status==='revealed'){
   if(q.kind==='poll'||q.kind==='rating')fadeSwap(box,'<h2>Thanks for sharing!</h2>');
   else if(q.kind==='word_cloud')fadeSwap(box,'<h2>Thanks for your answer!</h2>');
-  else{const ok=stt.is_correct,ca=stt.correct_index,o=optsFor(q);if(ok){confettiBurst(50);Sound.right()}else Sound.wrong(stt.choice_index==null);
-   fadeSwap(box,(ok?`<h2>Well done! +${stt.points}</h2>`:stt.choice_index==null?'<h2>Time ran out. No worries!</h2>':'<h2>Good try!</h2>')+(ok?'':`<p>The answer was ${SH[ca]} ${esc(o[ca])}.</p>`)+`<p>Score ${stt.score} - rank ${stt.rank} of ${stt.total}</p>`)}}
+  else{const ok=stt.is_correct,ca=stt.correct_index,o=optsFor(q);streakLoad();const lost=!ok&&ST.n>=3?ST.n:0;if(ST.q!==q.index){ST.q=q.index;ST.n=ok?ST.n+1:0;streakSave()}if(ok){confettiBurst(50+Math.min(ST.n,6)*12);Sound.right();navigator.vibrate&&navigator.vibrate(ST.n>=3?[60,40,60,40,120]:60)}else{Sound.wrong(stt.choice_index==null);navigator.vibrate&&navigator.vibrate(160)}setTimeout(()=>{box.classList.remove('shakebox','flash-ok','flash-no');void box.offsetWidth;box.classList.add(ok?'flash-ok':'shakebox')},300);
+   fadeSwap(box,(ok?`<h2>Well done! <span class="ptspop">+${stt.points}</span></h2>${ST.n>=2?`<p><span class="flame"><b>&#128293;</b> ${ST.n} in a row!</span></p>`:''}`:stt.choice_index==null?'<h2>Time ran out. No worries!</h2>':'<h2>Good try!</h2>')+(ok?'':`<p>The answer was ${SH[ca]} ${esc(o[ca])}.</p>`)+(lost?`<p class="small">Your ${lost}-answer streak ended. Start a new one!</p>`:'')+`<p>Score ${stt.score} - rank ${stt.rank} of ${stt.total}</p>`)}}
  else{const{data}=await sb.rpc('get_leaderboard',{p_session_id:S,p_limit:5});const ended=ses.status==='ended';if(ended){localStorage.removeItem('lamp');confettiBurst(90)}
   const top=data?.top||[],mx=Math.max(1,...top.map(r=>r.score));
   const{data:ej}=await sb.rpc('get_emojis',{p_session:S});const E=Object.fromEntries((ej||[]).map(x=>[x.nickname,x.emoji]));
   if(ended&&!window.__cel){window.__cel=1;Celebrate.podium(data,E);Progress.award(S,me)}
   fadeSwap(box,`<h2>${ended?'Thanks for joining!':'Leaderboard'}</h2><ul class="lb">${top.map(r=>`<li class="${r.is_me?'me':''}"><span class="rank">${r.rank}</span>${E[r.nickname]?Av.html(E[r.nickname],{size:38,name:r.nickname,cls:r.rank===1?'cheer':''}):''}<div class="bar"><i class="fillbar ${CL[r.rank%4]}" data-w="${Math.max(14,r.score/mx*100)}"></i><span class="lbl">${esc(r.nickname)}</span><span class="pts" style="color:${r.score>0?'#fff':'inherit'}">${r.score}</span></div></li>`).join('')}</ul>`+(data?.me?`<p>You: rank ${data.me.rank} of ${data.total} with ${data.me.score} points</p>`:''),
-   ()=>requestAnimationFrame(()=>requestAnimationFrame(()=>box.querySelectorAll('.fillbar').forEach(el=>el.style.width=el.dataset.w+'%'))));}}
+   ()=>Race.run(box));}}
 g('box').onclick=async e=>{
  const b=e.target.closest('.opt[data-i]');if(b){const i=+b.dataset.i;g('box').querySelectorAll('.opt,.scale button,#wcgo').forEach(x=>x.disabled=true);
   const{data}=await sb.rpc('submit_answer',{p_session_id:S,p_choice:i});

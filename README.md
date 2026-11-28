@@ -48,6 +48,37 @@ Tip: write answers short and plain (for example `Genesis`, not `The Book of Gene
 - **Glass cards:** a soft light follows the pointer across the cards (laptops and desktops only).
 - Run `sql/01_beacon_setup.sql` again in Supabase after uploading, because the timer and answer aliases need it.
 
+## Accounts: Google and email (one-time setup in Supabase)
+Players start as guests, so joining stays fast. On the **Me** page (or the "Save my progress" button in the floating sound menu) they can create an account with Google or an email and password. Their level, badges and game history are kept, and they can sign in on any phone.
+
+1. **Supabase > Authentication > Sign In / Providers**
+   - Keep **Allow anonymous sign-ins** ON (guests need it).
+   - Turn **Allow manual linking** ON (this lets a guest become a full account without losing XP).
+   - Make sure **Email** is enabled. **Confirm email**: switch it OFF for instant sign-up with no email needed, or leave it ON if you set up your own email sender (Supabase's built-in email sender only allows a few emails an hour, so it is not enough for a class).
+2. **Supabase > Authentication > URL Configuration**
+   - Site URL: your Vercel address, for example `https://beacon-live-five.vercel.app`
+   - Redirect URLs: add `https://beacon-live-five.vercel.app/**`
+3. **Google sign-in** (optional, free)
+   - In Google Cloud Console create an **OAuth client ID** of type Web application.
+   - Under Authorized redirect URIs paste the **Callback URL** shown on Supabase's Google provider page (it looks like `https://YOURPROJECT.supabase.co/auth/v1/callback`).
+   - Copy the Client ID and Client secret into Supabase's Google provider and switch it ON.
+   - Until this is done, the Google button shows a friendly "not switched on yet" message and email still works.
+4. Run `sql/01_beacon_setup.sql` and then `sql/02_beacon_progress.sql` again (both are safe to re-run).
+
+Note: if someone signs in to an existing account on a phone that already has guest XP, the guest XP stays with the guest and is not merged. Creating the account first (on the same phone) keeps everything.
+
+## Results and winners
+- **Feud:** click **End game** on the host screen. Every phone shows the winning team, and each player's XP and level update (win 100 XP, tie 60, otherwise 30). Players must have the game open when it ends.
+- **Quiz:** XP is saved when the quiz ends. If saving fails, the player now sees a red message with a reason instead of nothing.
+- **Recent games** appear on each signed-in player's Me page.
+
+## Other new things
+- A small round button in the bottom-right corner replaces the sound bar and the reactions bar. Tap it to open the sound switch (and the reactions on the host screen).
+- Quiz: streak flames, a shake on a wrong answer and a glow on a right one. Leaderboards now "race": rows slide to their new place and scores count up.
+- Me page: progress ring, trophy shelf (tap a badge to flip it), recent games and avatar glows that unlock at levels 3, 5, 8 and 10.
+- The Feud host screen shows a QR code per team, so players scan instead of typing the code.
+- The Feud player page shows "Connecting..." and a clear message with a Try again button if the game cannot be loaded.
+
 ## Spline 3D background
 Open `spline.js` and paste your Spline link after `all:`. Share links (`my.spline.design/...`) and exported `.splinecode` files both work.
 

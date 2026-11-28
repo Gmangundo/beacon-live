@@ -1,5 +1,5 @@
 /* Beacon Feud: animated avatars + the game-show board. Shared by feud.html (phones) and feud-host.html (big screen). */
-.pav{--s:48px;--bg:#243066;display:inline-grid;place-items:center;width:var(--s);height:var(--s);position:relative;font-size:calc(var(--s)*.62);line-height:1;border-radius:50%;
+.pav{isolation:isolate;--s:48px;--bg:#243066;display:inline-grid;place-items:center;width:var(--s);height:var(--s);position:relative;font-size:calc(var(--s)*.62);line-height:1;border-radius:50%;
  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.38),rgba(255,255,255,.04) 62%),var(--bg);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 10px 18px -8px rgba(0,0,0,.7);vertical-align:middle}
 .pav i{font-style:normal;display:block;transform-origin:50% 88%;animation:av-bob var(--d,3.6s) ease-in-out var(--dl,0s) infinite,av-blink 5.5s linear var(--dl,0s) infinite}
 .pav.think i{animation:av-think 1.6s ease-in-out infinite}
@@ -93,3 +93,63 @@
 .avpick .lk{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font-size:.64rem;font-weight:800;background:rgba(0,0,0,.75);color:#FFC857;padding:1px 7px;border-radius:99px;white-space:nowrap}
 .avpick button.lock::after{content:"\1F512";position:absolute;top:2px;right:5px;font-size:.8rem}
 .avnote{min-height:1.4em;text-align:center}
+
+/* ---------- avatar auras (unlock with level) ---------- */
+.pav.aura-soft{box-shadow:0 0 0 3px rgba(255,255,255,.4),0 0 18px 2px rgba(255,255,255,.35),inset 0 2px 0 rgba(255,255,255,.35)}
+.pav.aura-gold{box-shadow:0 0 0 3px #FFC857,0 0 26px 5px rgba(255,200,87,.65),inset 0 2px 0 rgba(255,255,255,.35)}
+.pav.aura-neon{box-shadow:0 0 0 3px #6BF0FF,0 0 30px 6px rgba(107,240,255,.7),0 0 56px 10px rgba(124,92,255,.45),inset 0 2px 0 rgba(255,255,255,.35);animation:auraneon 2.2s ease-in-out infinite alternate}
+.pav.aura-rainbow::before{content:"";position:absolute;inset:-5px;border-radius:50%;z-index:-1;background:conic-gradient(#ff5d5d,#ffb347,#ffe66b,#5fe08a,#5ac8ff,#8f7cff,#ff6bd6,#ff5d5d);animation:aurarot 4s linear infinite;filter:blur(1px)}
+@keyframes auraneon{to{box-shadow:0 0 0 3px #7CFFB2,0 0 38px 8px rgba(124,255,178,.7),0 0 66px 14px rgba(255,92,208,.4),inset 0 2px 0 rgba(255,255,255,.35)}}
+@keyframes aurarot{to{transform:rotate(360deg)}}
+/* ---------- quiz streak flames + answer animations ---------- */
+.flame{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;font-weight:900;background:linear-gradient(180deg,rgba(255,120,40,.28),rgba(255,70,20,.18));border:1px solid rgba(255,140,60,.7);color:#FFD9A8;animation:flamepulse 1s ease-in-out infinite alternate}
+.flame b{display:inline-block;animation:flameflick .35s ease-in-out infinite alternate;transform-origin:50% 90%}
+@keyframes flamepulse{to{box-shadow:0 0 22px rgba(255,120,40,.65)}}
+@keyframes flameflick{from{transform:scale(1) rotate(-6deg)}to{transform:scale(1.2) rotate(6deg)}}
+.ptspop{display:inline-block;animation:ptspop .7s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes ptspop{from{transform:scale(.2) translateY(20px);opacity:0}}
+.shakebox{animation:boxshake .5s ease-in-out}
+@keyframes boxshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.flash-ok{animation:flashok .8s ease-out}.flash-no{animation:flashno .8s ease-out}
+@keyframes flashok{0%{box-shadow:0 0 0 0 rgba(95,214,160,.8)}100%{box-shadow:0 0 0 40px rgba(95,214,160,0)}}
+@keyframes flashno{0%{box-shadow:0 0 0 0 rgba(255,93,93,.7)}100%{box-shadow:0 0 0 40px rgba(255,93,93,0)}}
+/* ---------- team winner overlay (Feud) ---------- */
+.winov{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(900px 600px at 50% 20%,var(--wc,#FFC857),transparent 70%),#070A14}
+.winov .rays{position:absolute;inset:-60%;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 40%,rgba(255,255,255,.14) 0 6deg,transparent 6deg 18deg);-webkit-mask-image:radial-gradient(circle at 50% 40%,#000,transparent 58%);mask-image:radial-gradient(circle at 50% 40%,#000,transparent 58%);animation:aurarot 50s linear infinite}
+.winov>*{position:relative}
+.winov h1{margin:0;font:700 clamp(2.6rem,9vw,6rem)/1 'Oswald','Inter',sans-serif;letter-spacing:.02em;background:linear-gradient(180deg,#fff6c9,#ffc857 50%,#ff8a00);-webkit-background-clip:text;background-clip:text;color:transparent;animation:vspop .7s cubic-bezier(.3,1.6,.5,1) both}
+.winov .crewrow{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.winov .sc{font:700 2.2rem/1 'Oswald','Inter',sans-serif}
+.winov button{width:auto;padding:14px 30px}
+@media (prefers-reduced-motion:reduce){.winov .rays,.winov h1{animation:none}}
+/* ---------- race-style leaderboard ---------- */
+.lb li.racing{position:relative;animation:none!important;opacity:1!important}
+/* ---------- profile glow-up ---------- */
+.hero3{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.ringwrap{position:relative;width:190px;height:190px;display:grid;place-items:center}
+.ringwrap svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ringwrap .trk{stroke:rgba(255,255,255,.12)}.ringwrap .prg{stroke:url(#rg);transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 8px rgba(255,159,28,.7))}
+.lvlchip{margin-top:-18px;position:relative;z-index:2;padding:6px 18px;border-radius:999px;font-weight:900;background:linear-gradient(180deg,#FFD479,#FF9F1C);color:#2A1700;box-shadow:0 8px 20px -6px rgba(255,159,28,.8)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.tcard{perspective:700px;height:150px;cursor:pointer;border:0;background:none;padding:0;width:100%}
+.tcard .in{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.tcard.flip .in{transform:rotateY(180deg)}
+.tcard .f,.tcard .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center}
+.tcard .f{background:linear-gradient(160deg,rgba(255,200,87,.28),rgba(255,159,28,.1));border:1px solid rgba(255,200,87,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.tcard .f .ic{font-size:2.6rem;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.tcard .b{transform:rotateY(180deg);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);font-size:.85rem}
+.tcard.locked .f{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.22)}
+.tcard.locked .ic{filter:grayscale(1) brightness(.5)}
+.tcard,.tcard .f,.tcard .b{color:#fff}.tcard b{font-size:.9rem;color:#fff}.tcard.locked .f b{color:rgba(255,255,255,.6)}.tcard .b span{color:rgba(255,255,255,.85);line-height:1.3}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{flex:1;width:auto;padding:10px}.tabs button.on{background:linear-gradient(180deg,#FFD479,#FF9F1C);color:#2A1700}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#1f1f1f;font-weight:800}
+.gbtn svg{width:20px;height:20px}
+
+/* host: QR codes and the winner banner on the big screen */
+.qrrow{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin:8px 0}
+.qrc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16)}
+.qrc.red{box-shadow:0 0 0 2px rgba(255,107,107,.55)}.qrc.blue{box-shadow:0 0 0 2px rgba(90,169,255,.55)}
+.qrc .qrbox{background:#fff;padding:8px;border-radius:10px;line-height:0}.qrc .qrbox img,.qrc .qrbox canvas{width:150px!important;height:150px!important}
+.qrc b{letter-spacing:.12em;font-size:.85rem}.qrc span{font-size:1.5rem;font-weight:900;letter-spacing:.2em}
+.winov.hostwin{position:absolute;inset:0;z-index:8;border-radius:50%/50%;gap:1.4cqw}
+.winov.hostwin h1{font-size:8cqw}.winov.hostwin .sc{font-size:3cqw}
