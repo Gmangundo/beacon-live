@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Beacon</title>
 <meta name="description" content="Live quizzes and Family Feud for your whole group."><meta name="theme-color" content="#070A14">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23E8A93D'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="lamp.css"><link rel="stylesheet" href="beacon-theme.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="lamp.css"><link rel="stylesheet" href="beacon-theme.css"><link rel="stylesheet" href="feud-ui.css">
 <style>
 #hero{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 html,body{overflow-x:hidden}.wrap{box-sizing:border-box;width:100%;max-width:1040px;margin:0 auto;padding:28px 20px 60px}
@@ -25,19 +25,28 @@ html,body{overflow-x:hidden}.wrap{box-sizing:border-box;width:100%;max-width:104
 <body><canvas id="hero" aria-hidden="true"></canvas>
 <div class="wrap">
 <div class="top"><span class="dot"></span>BEACON</div>
-<section class="hero"><h1>Every group<br>deserves a game show.</h1>
-<p>Live quizzes and Family Feud for classrooms, teams, families and friends. Enter a code, pick a character and play.</p>
-<form class="card join" id="jf"><input id="code" inputmode="numeric" maxlength="6" placeholder="GAME CODE" aria-label="Game code" autocomplete="off"><button class="primary" type="submit">Join</button></form></section>
-<section class="modes">
-<a class="card mode m1" href="play.html"><span class="tag">QUIZ</span><b>Join a quiz</b><span class="d">Answer fast and climb the leaderboard.</span></a>
-<a class="card mode m2" href="feud.html"><span class="tag">FAMILY FEUD</span><b>Red vs Blue</b><span class="d">Join your team, buzz in and guess the top answers.</span></a>
-<a class="card mode m3" href="present.html"><span class="tag">HOST</span><b>Run a game</b><span class="d">Log in to host a quiz or Family Feud.</span></a>
-</section>
+<section class="hero2"><div class="hcol"><span class="eyebrow">LIVE QUIZZES &middot; FAMILY FEUD</span>
+<h1>Every group deserves a <span class="gt">game show.</span></h1>
+<p class="lead">Live quizzes and Family Feud for classrooms, teams, families and friends. Enter a code, pick a character and play.</p>
+<form class="joincard" id="jf"><label class="jlabel" for="code">ENTER YOUR GAME CODE</label><input id="code" inputmode="numeric" maxlength="6" aria-label="Game code" autocomplete="off"><button class="primary" type="submit">Join the game</button></form>
+<p class="small" style="margin-top:12px">No account needed. Save your progress any time.</p></div><div class="hspace" aria-hidden="true"></div></section>
+<section><h2 class="sech">Pick how you play</h2><div class="mgrid">
+<a class="card m2 q" href="play.html"><div class="pv" aria-hidden="true"><span class="k a">A</span><span class="k b">B</span><span class="k c">C</span><span class="k d">D</span></div><span class="tag">QUIZ</span><b>Join a quiz</b><span class="d">Answer fast, build a streak and climb the leaderboard.</span></a>
+<a class="card m2 f" href="feud.html"><div class="pv fb" aria-hidden="true"><i>38</i><i>24</i><i>18</i><i>12</i></div><span class="tag">FAMILY FEUD</span><b>Red vs Blue</b><span class="d">Join your team, buzz in and guess the top answers.</span></a>
+<a class="card m2 h" href="present.html"><div class="pv" id="hostpv" aria-hidden="true"></div><span class="tag">HOST</span><b>Run a game</b><span class="d">Log in to host a quiz or Family Feud on the big screen.</span></a></div></section>
+<section><h2 class="sech">Ready in three steps</h2><div class="steps">
+<div class="card step"><b>Enter the code</b><span>Type the code from the big screen, or scan the QR code.</span></div>
+<div class="card step"><b>Pick a character</b><span>Choose a character that moves, and unlock more as you level up.</span></div>
+<div class="card step"><b>Play and level up</b><span>Earn XP, keep your streak and collect badges. Create an account to save them.</span></div></div></section>
+<section class="parade" aria-hidden="true"><div class="ptrack" id="par"></div></section><p class="paradecap">Meet the characters. New ones unlock as you level up.</p>
 <section style="margin-top:36px;text-align:center"><div class="small" style="letter-spacing:.14em;font-weight:800">COMING SOON</div><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px"><span style="padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.25);font-weight:700;font-size:.9rem">Bingo</span><span style="padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.25);font-weight:700;font-size:.9rem">Team race</span><span style="padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.25);font-weight:700;font-size:.9rem">Power-ups</span><span style="padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.25);font-weight:700;font-size:.9rem">isiZulu</span><span style="padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.25);font-weight:700;font-size:.9rem">isiXhosa</span><span style="padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.25);font-weight:700;font-size:.9rem">Afrikaans</span><span style="padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.25);font-weight:700;font-size:.9rem">Sesotho</span></div></section>
 <p class="foot"><a href="profile.html">My profile and leaderboards</a> &middot; Only your name is used. Session results are deleted after 30 days. <a href="studies.html">Manage studies</a></p>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="feud-ui.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+OTP.init('code');
+document.getElementById('par').innerHTML=[...AVATARS,...AVATARS].map(e=>Av.html(e,{size:58})).join('');
+document.getElementById('hostpv').innerHTML=['\u{1F981}','\u{1F98A}','\u{1F43C}','\u{1F438}'].map(e=>Av.html(e,{size:50,cls:'hop'})).join('');
 document.getElementById('jf').onsubmit=e=>{e.preventDefault();const c=document.getElementById('code').value.trim();location.href='play.html'+(c?'?c='+encodeURIComponent(c):'')};
 (()=>{const cv=document.getElementById('hero');if(!window.THREE)return;let R;try{R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true})}catch(e){return}
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.1,100),G=new THREE.Group();C.position.z=9;S.add(G);

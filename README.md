@@ -79,6 +79,14 @@ Note: if someone signs in to an existing account on a phone that already has gue
 - The Feud host screen shows a QR code per team, so players scan instead of typing the code.
 - The Feud player page shows "Connecting..." and a clear message with a Try again button if the game cannot be loaded.
 
+## Names, removing players and the new look
+- **Change my name:** players can rename themselves in the waiting room, in both the quiz and Feud. Once the game starts, names are locked.
+- **Host controls:** open the small round button (bottom-right) and tap **Players**. You can rename or remove anyone at any time, including mid-game. In Feud the game carries on without a removed player (it skips their turn or picks a new face-off).
+- **Removed players cannot rejoin** that game.
+- **Rude names** are replaced automatically with "Player 123" when someone joins. This needs the full word list from `sql/02_beacon_progress.sql`.
+- **New look:** a new home page, join screens with six code boxes and a large animated character preview, a lobby where every player floats in as a character (the host can remove from the cloud with the red x), and chunky 3D answer buttons.
+- Run `sql/01_beacon_setup.sql` again in Supabase for the name and removal features, and `sql/02_beacon_progress.sql` if you have not run it yet.
+
 ## Spline 3D background
 Open `spline.js` and paste your Spline link after `all:`. Share links (`my.spline.design/...`) and exported `.splinecode` files both work.
 
