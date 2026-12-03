@@ -85,7 +85,30 @@ Note: if someone signs in to an existing account on a phone that already has gue
 - **Removed players cannot rejoin** that game.
 - **Rude names** are replaced automatically with "Player 123" when someone joins. This needs the full word list from `sql/02_beacon_progress.sql`.
 - **New look:** a new home page, join screens with six code boxes and a large animated character preview, a lobby where every player floats in as a character (the host can remove from the cloud with the red x), and chunky 3D answer buttons.
-- Run `sql/01_beacon_setup.sql` again in Supabase for the name and removal features, and `sql/02_beacon_progress.sql` if you have not run it yet.
+- Run the three files in the `sql` folder in order: `01_beacon_setup.sql`, `02_beacon_progress.sql`, `03_beacon_host.sql` (each is safe to re-run).
+
+## Host tools (new)
+Run `sql/03_beacon_host.sql` in Supabase after `01` and `02` (safe to re-run).
+- **Host dashboard** (`host.html`, opened by "Run a game" on the home page): quick actions, drafts to finish, recent quiz and Feud games with Recap, Resume, Duplicate and Remove, and your Feud templates.
+- **Duplicate a game:** a quiz opens the same study ready to start. A Feud loads the same rounds into the setup screen.
+- **Templates:** in Feud setup use **Save as template** and **Load template**. Quiz templates are your studies.
+- **Autosave and draft recovery:** the Feud setup and the quiz study editor save a draft on this device as you type, show "Draft saved at ..." and offer to restore it if the page closes. Drafts are cleared once you start the game or save the study.
+- **Paste import:** **Paste rounds** (Feud) and **Paste questions** (quiz studies). One block per round or question, with a blank line between blocks. Quiz: question on the first line, then the options, with `*` on the correct one (or a line `Answer: B`). Feud: question, then `Answer, points` lines. Words after `|` are other wordings players may type.
+- **Editing:** Feud rounds can be moved up or down, duplicated, edited and removed. Quiz questions already had move, duplicate and delete.
+- **Recap page** (`recap.html`): quiz standings and podium, or the Feud winner, teams and every round with the answers found. Print or save as PDF, or copy a text summary.
+- **Live status bar** on both host screens: connection (connected, slow, lost), the current phase and player count.
+- **Confirmations:** ending a game, removing a player, deleting a study, template or round and starting a new game now use a clear warning window. Deleting a study asks you to type DELETE.
+- **Names:** players get 3 name changes per game (host renames do not count).
+
+## Testing checklist
+1. **Join:** open the home page on a phone, enter the code, pick a character. You land in the waiting room as a floating character.
+2. **Rename:** tap Change my name, save a new name. Try a rude word, a taken name, one letter and a long name. After 3 changes you see the limit message. Start the game and check names are locked.
+3. **Remove (quiz and Feud):** on the host screen open the round button, tap Players and remove someone. That phone shows "You were removed" and cannot rejoin with the same code.
+4. **Feud turns:** with phone answers on, remove the player whose turn it is (the game moves to their teammate), and remove a face-off player (a new face-off starts).
+5. **Name filter:** join with a rude word as the name. It is replaced with "Player" and a number.
+6. **Host tools:** build a Feud with Paste rounds, close the tab, reopen and restore the draft. Start the game, end it, then find it under Recent games and open its Recap. Duplicate it and check the rounds load.
+7. **Redeploy:** upload the new files, then hard refresh (Ctrl+Shift+R) or reopen the tab on a phone.
+8. **Mobile:** check the join screens, the floating sound button and the answer buttons on a small phone, and with the phone in dark and light settings.
 
 ## Spline 3D background
 Open `spline.js` and paste your Spline link after `all:`. Share links (`my.spline.design/...`) and exported `.splinecode` files both work.

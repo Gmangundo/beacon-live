@@ -4,7 +4,7 @@
 <title>Beacon host</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lamp.css"><link rel="stylesheet" href="beacon-theme.css"><link rel="stylesheet" href="feud-ui.css"></head>
-<body class="m-quiz"><main class="wide"><nav style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px"><a href="present.html" style="padding:10px 16px;border-radius:999px;background:rgba(255,200,87,.2);border:1px solid #FFC857;color:inherit;text-decoration:none;font-weight:700">Quiz host</a><a href="feud-host.html" style="padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:inherit;text-decoration:none;font-weight:700">Family Feud host</a><a href="studies.html" style="padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:inherit;text-decoration:none;font-weight:700">Studies and AI</a></nav>
+<body class="m-quiz"><main class="wide"><nav style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px"><a href="host.html" style="padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:inherit;text-decoration:none;font-weight:700">Dashboard</a><a href="present.html" style="padding:10px 16px;border-radius:999px;background:rgba(255,200,87,.2);border:1px solid #FFC857;color:inherit;text-decoration:none;font-weight:700">Quiz host</a><a href="feud-host.html" style="padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:inherit;text-decoration:none;font-weight:700">Family Feud host</a><a href="studies.html" style="padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:inherit;text-decoration:none;font-weight:700">Studies and AI</a></nav>
 <section id="login" style="max-width:420px;margin:auto">
   <div class="brand"><svg class="logo" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <path d="M24 4 L24 12" stroke="url(#bg)" stroke-width="3" stroke-linecap="round"/>
@@ -70,9 +70,9 @@ async function after(){const{data}=await sb.rpc('claim_host');if(!data){await sb
  syncClock();g('login').classList.add('hide');const id=localStorage.lampHost;
  if(id){const{data:s}=await sb.from('sessions').select('id,code,status').eq('id',id).maybeSingle();if(s&&s.status!=='ended')return enter(s.id,s.code)}
  const{data:st}=await sb.from('studies').select('id,title').order('created_at');
- g('study').innerHTML=(st||[]).map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join('');g('setup').classList.remove('hide')}
-g('create').onclick=async()=>{const{data,error}=await sb.rpc('create_session',{p_study_id:g('study').value});if(error)return alert('Could not create: '+error.message);enter(data.id,data.code)};
-async function enter(id,c){S=id;code=c;localStorage.lampHost=id;g('setup').classList.add('hide');g('live').classList.remove('hide');
+ g('study').innerHTML=(st||[]).map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join('');{const ps=new URLSearchParams(location.search).get('study');if(ps)g('study').value=ps}g('setup').classList.remove('hide')}
+g('create').onclick=async()=>{const{data,error}=await sb.rpc('create_session',{p_study_id:g('study').value});if(error)return Dlg.alert({title:'Could not start the session',body:error.message});const op=g('study').options[g('study').selectedIndex];sb.rpc('host_log_game',{p_kind:'quiz',p_ref:data.id,p_title:op?op.textContent:'Quiz',p_code:data.code,p_snapshot:{study_id:g('study').value,players:0},p_ended:false});enter(data.id,data.code)};
+async function enter(id,c){HostStatus.mount();S=id;code=c;localStorage.lampHost=id;g('setup').classList.add('hide');g('live').classList.remove('hide');
  const{data:s}=await sb.from('sessions').select('study_id').eq('id',id).single();
  const{count}=await sb.from('questions').select('id',{count:'exact',head:true}).eq('study_id',s.study_id);total=count||0;
  const el=document.createElement('div');new QRCode(el,{text:location.origin+location.pathname.replace(/[^/]*$/,'')+'play.html?c='+code,width:220,height:220,colorDark:'#15161A',colorLight:'#fff'});qrEl=el;
@@ -80,7 +80,7 @@ async function enter(id,c){S=id;code=c;localStorage.lampHost=id;g('setup').class
  setInterval(tick,2000);tick()}
 async function tick(){try{const{data:s}=await sb.from('sessions').select('*').eq('id',S).single();ses=s;
  const[r,p,em,l]=await Promise.all([sb.rpc('get_results',{p_session_id:S}),sb.from('participants').select('id,nickname').eq('session_id',S).eq('removed',false).order('joined_at'),sb.rpc('get_emojis',{p_session:S}),sb.rpc('get_leaderboard',{p_session_id:S,p_limit:5})]);
- window.E=Object.fromEntries((em.data||[]).map(x=>[x.nickname,x.emoji]));res=r.data;ppl=p.data||[];lb=l.data;paint();
+ window.E=Object.fromEntries((em.data||[]).map(x=>[x.nickname,x.emoji]));res=r.data;ppl=p.data||[];lb=l.data;HostStatus.ok();paint();
  if(!window.__pd){window.__pd=1;PlayersPanel.dock({list:()=>ppl.map(x=>({id:x.id,name:x.nickname,emoji:(window.E||{})[x.nickname]})),remove:async id=>{await sb.rpc('remove_participant',{p_participant_id:id})},rename:async(id,n)=>(await sb.rpc('host_rename_participant',{p_participant:id,p_nick:n})).data,after:tick})}PlayersPanel.update()}catch(e){}}
 function optsFor(q){return q.kind==='true_false'?TF:q.options}
 function resultsBlock(q,shown){
@@ -93,8 +93,10 @@ function resultsBlock(q,shown){
  return `<div class="opts">${o.map((op,i)=>`<div class="opt ${CL[i]}" style="${shown&&q.kind!=='poll'&&i!==ses.reveal_correct_index?'opacity:.4':''}"><b>${SH[i]}</b>${esc(op)}${shown&&q.kind!=='poll'&&i===ses.reveal_correct_index?' (correct)':''}${shown?`<span style="margin-left:auto">${q.kind==='poll'?Math.round(c[i]/sum*100)+'%':c[i]}</span><i class="fill" style="width:${c[i]/sum*100}%;background:rgba(255,255,255,.35);position:absolute;left:0;bottom:0;height:8px"></i>`:''}</div>`).join('')}</div>`}
 function lobbyCloud(){const c=g('cloud');if(!c)return;Bubbles.render(c,ppl.map(x=>({id:x.id,name:x.nickname,emoji:(window.E||{})[x.nickname]||'\u{1F981}'})),{remove:true});const n=g('pcount');if(n)n.textContent=ppl.length+(ppl.length===1?' player joined':' players joined')}
 function paint(){const st=ses.status,q=ses.current_question;let h='';
+ HostStatus.set(({lobby:'Waiting room',question:'Question '+(ses.current_index+1)+' of '+total+' open',locked:'Answers locked',revealed:'Answer revealed',leaderboard:'Leaderboard',ended:'Quiz ended'}[st]||st)+' \u00b7 '+ppl.length+(ppl.length===1?' player':' players'));
  if(st==='lobby'){h=`<h1>Join at ${esc(location.host+location.pathname.replace(/[^/]*$/,''))}</h1><p class="small">or scan the code</p><div class="ring" style="width:auto;height:auto;background:none;font-size:clamp(3.5rem,13vw,8rem);font-family:'Inter',sans-serif;font-weight:900;letter-spacing:-.02em;color:var(--accent)"><span>${esc(code)}</span></div><div id="qr" class="qr"></div><h2 id="pcount"></h2><div id="cloud"></div>`}
- else if(st==='leaderboard'||st==='ended'){const top=lb?.top||[],mx=Math.max(1,...top.map(r=>r.score)),medals=['🥇','🥈','🥉'];if(st==='ended'&&!window.__conf){window.__conf=1;confettiBurst(120);Celebrate.podium(lb,window.E||{})}
+ else if(st==='leaderboard'||st==='ended'){const top=lb?.top||[],mx=Math.max(1,...top.map(r=>r.score)),medals=['🥇','🥈','🥉'];if(st==='ended'&&!window.__logged){window.__logged=1;sb.rpc('host_log_game',{p_kind:'quiz',p_ref:S,p_title:'',p_code:code,p_snapshot:{top:top.slice(0,30).map(r=>({rank:r.rank,nickname:r.nickname,score:r.score,emoji:(window.E||{})[r.nickname]||null})),players:ppl.length,questions:total},p_ended:true})}
+ if(st==='ended'&&!window.__conf){window.__conf=1;confettiBurst(120);Celebrate.podium(lb,window.E||{})}
   h=`<h1>${st==='ended'?'Thank you for joining!':'Leaderboard'}</h1><ul class="lb">${top.map(r=>`<li><span class="rank">${r.rank}</span>${Av.html((window.E||{})[r.nickname]||medals[r.rank-1]||'⭐',{size:46,name:r.nickname,cls:r.rank===1?'cheer':''})}<div class="bar"><i class="fillbar ${CL[(r.rank-1)%4]}" data-w="${Math.max(10,r.score/mx*100)}"></i><span class="lbl">${esc(r.nickname)}</span><span class="pts">${r.score}</span></div></li>`).join('')}</ul>`}
  else{const shown=st==='revealed';
   h=`<p class="small">Question ${q.index+1} of ${q.total}</p><h1 style="font-size:clamp(1.8rem,5vw,3.6rem)">${esc(q.prompt)}</h1>${st==='question'?'<div class="ring" id="ringwrap"><span id="tm"></span></div>':''}<p>${res?res.answered:0} of ${res?res.participants:0} answered</p>${resultsBlock(q,shown)}`}
@@ -105,12 +107,12 @@ function paint(){const st=ses.status,q=ses.current_question;let h='';
  const B={lobby:[['next','Start first question']],question:[['lock','Lock answers','alt'],['reveal','Reveal answer']],locked:[['reveal','Reveal answer']],revealed:[['board','Show leaderboard','alt'],nx],leaderboard:[nx],ended:[]}[st];
  g('bar').innerHTML=B.map(b=>`<button class="${b[2]||'primary'}" data-a="${b[0]}">${b[1]}</button>`).join('');
  if(st==='ended'){localStorage.removeItem('lampHost');g('bar').innerHTML='<button class="primary" onclick="location.reload()">New session</button>'}}
-g('live').onclick=async e=>{const rm=e.target.dataset.rm,a=e.target.dataset.a;if(rm){await sb.rpc('remove_participant',{p_participant_id:rm});return tick()}if(!a)return;e.target.disabled=true;
+g('live').onclick=async e=>{const rm=e.target.dataset.rm,a=e.target.dataset.a;if(rm){await sb.rpc('remove_participant',{p_participant_id:rm});return tick()}if(!a)return;if(a==='end'&&!await Dlg.confirm({title:'End the quiz?',body:'Final scores are announced and players receive their XP. This cannot be undone.',ok:'End quiz',danger:true}))return;e.target.disabled=true;
  let er;
  if(a==='next')er=(await sb.rpc('start_question',{p_session_id:S,p_index:ses.current_index+1})).error;
  if(a==='lock'){er=(await sb.rpc('lock_question',{p_session_id:S})).error;if(!er)Sound.lock()}if(a==='reveal'){er=(await sb.rpc('reveal_question',{p_session_id:S})).error;if(!er)Sound.reveal()}
  if(a==='board')er=(await sb.rpc('show_leaderboard',{p_session_id:S})).error;if(a==='end')er=(await sb.rpc('end_session',{p_session_id:S})).error;
- if(er){alert(er.message==='no_such_question'||er.message?.includes('no_such_question')?'This session lost its study (it may have been deleted). Please end it and start a new one from a current study.':'Something went wrong: '+er.message);if(er.message?.includes('no_such_question')){localStorage.removeItem('lampHost');location.reload()}}
+ if(er){await Dlg.alert({title:'Something went wrong',body:er.message==='no_such_question'||er.message?.includes('no_such_question')?'This session lost its study (it may have been deleted). Please end it and start a new one from a current study.':'Something went wrong: '+er.message});if(er.message?.includes('no_such_question')){localStorage.removeItem('lampHost');location.reload()}}
  tick()};
 setInterval(()=>{const t=g('tm'),w=g('ringwrap');if(!t||!ses||ses.status!=='question')return;const left=Math.max(0,(new Date(ses.question_ends_at)-now())/1000),total=ses.current_question.time_limit;
  t.textContent=Math.ceil(left)+'s';if(w){w.style.setProperty('--pct',Math.max(0,left/total*100));w.classList.toggle('low',left<=5&&left>0)}},150);

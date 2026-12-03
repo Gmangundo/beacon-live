@@ -18,9 +18,10 @@
 <script src="config.js"></script><script src="lamp.js"></script><script src="feud-ui.js"></script><script src="call.js"></script><script src="sound.js"></script><script src="react.js"></script><script src="celebrate.js"></script><script src="progress.js"></script><script src="spline.js"></script>
 <script>
 const EM=window.AVATARS;
-const ERR={removed:'You were removed from this game.',locked:'Names are locked once the game starts.',nickname_taken:'That name is taken. Try another one.',invalid_code:"We couldn't find that code. Check the screen and try again.",bad_nickname:'Please use 2 to 20 characters for your name.',bad_emoji:'Please pick an emoji.',net:'Connection problem. Try again.'};
+const ERR={limit:'You have used all 3 name changes for this game.',removed:'You were removed from this game.',locked:'Names are locked once the game starts.',nickname_taken:'That name is taken. Try another one.',invalid_code:"We couldn't find that code. Check the screen and try again.",bad_nickname:'Please use 2 to 20 characters for your name.',bad_emoji:'Please pick an emoji.',net:'Connection problem. Try again.'};
 {const c=new URLSearchParams(location.search).get('c');if(c&&g('code'))g('code').value=c.replace(/\D/g,'').slice(0,6)}
 OTP.init('code');
+let NLEFT=null;
 let gid,T,D,me,uid,em=EM[0],drawn='',TSEQ=-1,TSTART=0,PK;
 g('brand').innerHTML=wordmark();
 function prev(){g('avprev').innerHTML=Av.html(em,{size:104,cls:'hop'})}
@@ -63,7 +64,7 @@ function draw(){const k=JSON.stringify(D);if(k===drawn)return;drawn=k;
  else body='<h2>Get ready</h2><p>Waiting for the host to start the face-off.</p>';
  const mood=mine?'hop':(lt&&lt.name===myName?(lt.res==='hit'?'cheer':lt.res==='miss'?'shake':'think'):'');
  g('play').className='t'+T[0];
- const canRn=!D.ended&&(D.phase||'idle')==='idle'&&D.status==='closed'&&!D.red_score&&!D.blue_score,rnb=canRn?`<button class="alt" id="rn" type="button" style="width:auto;padding:10px 22px;margin-top:10px">Change my name</button><div id="rnf" class="hide" style="margin-top:10px"><input id="rni" maxlength="20" value="${esc(me.nickname)}" aria-label="New name"><button class="primary" id="rns" type="button">Save name</button><p id="rnm" class="err" role="alert"></p></div>`:'';
+ const canRn=!D.ended&&(D.phase||'idle')==='idle'&&D.status==='closed'&&!D.red_score&&!D.blue_score,rnb=canRn?`<button class="alt" id="rn" type="button" style="width:auto;padding:10px 22px;margin-top:10px">Change my name${NLEFT!=null?' ('+NLEFT+' left)':''}</button><div id="rnf" class="hide" style="margin-top:10px"><input id="rni" maxlength="20" value="${esc(me.nickname)}" aria-label="New name"><button class="primary" id="rns" type="button">Save name</button><p id="rnm" class="err" role="alert"></p></div>`:'';
  g('play').innerHTML=`<div class="band">${T==='red'?'RED':'BLUE'} TEAM &middot; ${D.red_score||0} - ${D.blue_score||0}</div>${Av.html(me.emoji,{size:92,cls:(mood+' '+auraOf(window.__lvl||1)).trim(),name:me.nickname})}${mine&&D.turn_secs>0&&!D.has_pending&&D.phase!=='over'?'<div class="tbar" id="tb"><i></i></div>':''}<b>${esc(me.nickname)}</b><h2>${esc(D.question)}</h2>${body}${last}${rnb}`;
  if(mine&&g('ans'))setTimeout(()=>{const a=g('ans');a&&a.focus()},50)}
 g('callbtn').onclick=()=>Call.toggle(g('call'),gid,true);
@@ -74,7 +75,7 @@ async function sendAns(){const a=g('ans');if(!a||!a.value.trim())return;const b=
  if(data.res==='hit'&&navigator.vibrate)navigator.vibrate([60,40,60]);drawn='';refresh()}
 g('play').onclick=async e=>{if(e.target.id==='rn'){g('rnf').classList.toggle('hide');return}
  if(e.target.id==='rns'){const v=g('rni').value.trim();g('rnm').textContent='';e.target.disabled=true;const{data}=await sb.rpc('feud_rename',{p_game:gid,p_nick:v});e.target.disabled=false;
-  if(data&&data.ok){me.nickname=data.nickname;try{const s=JSON.parse(localStorage.feud);s.nick=data.nickname;localStorage.feud=JSON.stringify(s)}catch(_){}drawn='';draw()}else g('rnm').textContent=ERR[data&&data.error]||(data&&data.error==='nickname_taken'?'That name is taken. Try another one.':data&&data.error==='bad_nickname'?'Please use 2 to 20 letters or numbers.':'Could not change your name. Try again.');return}
+  if(data&&data.ok){me.nickname=data.nickname;NLEFT=data.left;try{const s=JSON.parse(localStorage.feud);s.nick=data.nickname;localStorage.feud=JSON.stringify(s)}catch(_){}drawn='';draw()}else g('rnm').textContent=ERR[data&&data.error]||(data&&data.error==='nickname_taken'?'That name is taken. Try another one.':data&&data.error==='bad_nickname'?'Please use 2 to 20 letters or numbers.':'Could not change your name. Try again.');return}
 if(e.target.closest('#wclose')){g('play').innerHTML=`<h2>Thanks for playing!</h2><p>Final score: Red ${D.red_score} &middot; Blue ${D.blue_score}</p><p class="small">Your XP and level are saved on the Me page.</p><a class="alt" href="profile.html" style="display:block;text-align:center;padding:14px;border-radius:16px;text-decoration:none">Open my profile</a>`;return}if(e.target.closest('#retry')){refresh();return}if(e.target.closest('#send')){sendAns();return}if(!e.target.closest('#buzz'))return;navigator.vibrate&&navigator.vibrate(60);await sb.rpc('feud_buzz',{p_game:gid});drawn='';refresh()};
 g('play').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='ans')sendAns()};
 </script><script src="fx.js" defer></script><script src="bg3d.js" defer></script><script src="shell.js" defer></script><script>React.listen(()=>typeof gid!=='undefined'&&gid?'react-feud-'+gid:null);</script></body></html>

@@ -29,7 +29,7 @@
 const PKQ=Av.picker(g("em"),g("lknote"),{cur:em,level:1,onPick:e=>{em=e;localStorage.lampEm=e;prev()}});
 function prev(){g('avprev').innerHTML=Av.html(em,{size:104,cls:'hop'})}prev();Av.level().then(l=>{PKQ.level=l});</script>
 <script>
-const ERR={locked:'Names are locked once the game starts.',not_found:'We could not find your place in this game.',invalid_code:"We couldn't find that code. Check the big screen and try again.",nickname_taken:"That name is taken. Try another one.",bad_nickname:"Please use 2 to 20 letters or numbers.",nickname_not_allowed:"Please pick a different name.",too_many_attempts:"Too many tries. Wait a few minutes and try again.",removed:"You were removed from this session.",session_full:"This session is full.",answers_closed:"Answers are closed for this question.",too_late:"Time was up, so that one didn't count.",bad_text:"Please write 1-40 characters.",text_not_allowed:"Please choose different words."};
+const ERR={limit:'You have used all 3 name changes for this game.',locked:'Names are locked once the game starts.',not_found:'We could not find your place in this game.',invalid_code:"We couldn't find that code. Check the big screen and try again.",nickname_taken:"That name is taken. Try another one.",bad_nickname:"Please use 2 to 20 letters or numbers.",nickname_not_allowed:"Please pick a different name.",too_many_attempts:"Too many tries. Wait a few minutes and try again.",removed:"You were removed from this session.",session_full:"This session is full.",answers_closed:"Answers are closed for this question.",too_late:"Time was up, so that one didn't count.",bad_text:"Please write 1-40 characters.",text_not_allowed:"Please choose different words."};
 const TF=['True','False'];
 let S,P,me='',ses,stt,drawn='';
 g('code').value=(new URLSearchParams(location.search).get('c')||'').replace(/\D/g,'').slice(0,6);OTP.init('code');
@@ -44,11 +44,11 @@ function begin(){g('join').classList.add('hide');g('game').classList.remove('hid
  setInterval(refresh,5000);refresh()}
 async function refresh(){try{const[a,b]=await Promise.all([sb.from('sessions').select('status,current_index,current_question,question_ends_at').eq('id',S).single(),sb.rpc('my_state',{p_session_id:S})]);
  if(a.error||!b.data)throw 0;g('off').classList.add('hide');ses=a.data;stt=b.data;draw()}catch(e){g('off').classList.remove('hide')}}
-let LT;
+let LT,NLEFT=null;
 function lobbyStart(){clearInterval(LT);const f=async()=>{if(!g('cloudp')){clearInterval(LT);return}const{data}=await sb.rpc('get_emojis',{p_session:S});Bubbles.render(g('cloudp'),(data||[]).map(x=>({name:x.nickname,emoji:x.emoji})))};f();LT=setInterval(f,3000)}
 document.addEventListener('click',async e=>{const id=e.target.id;if(id==='rn'){g('rnf').classList.toggle('hide');return}
  if(id==='rns'){const v=g('rni').value.trim();g('rnm').textContent='';e.target.disabled=true;const{data}=await sb.rpc('rename_participant',{p_participant:P,p_nick:v});e.target.disabled=false;
-  if(data&&data.ok){me=data.nickname;drawn='';draw()}else g('rnm').textContent=ERR[data&&data.error]||'Could not change your name. Try again.'}});
+  if(data&&data.ok){me=data.nickname;NLEFT=data.left;drawn='';draw()}else g('rnm').textContent=ERR[data&&data.error]||'Could not change your name. Try again.'}});
 function optsFor(q){return q.kind==='true_false'?TF:q.options}
 function ansHtml(q,ci,tx){if(q.kind==='word_cloud')return`<div class="card"><p class="small">Your answer</p><b>${esc(tx)}</b></div>`;
  const o=optsFor(q);return`<p class="opt ${CL[ci]}" style="padding:14px 18px;border-radius:16px"><b>${SH[ci]}</b>${esc(o[ci])}</p>`}
@@ -58,7 +58,7 @@ function streakSave(){try{sessionStorage.setItem('lampStreak'+S,JSON.stringify(S
 async function draw(){const k=[ses.status,ses.current_index,stt.choice_index,stt.text_answer,stt.removed].join();if(k===drawn)return;drawn=k;g('note').textContent='';
  const q=ses.current_question,box=g('box');
  if(stt.removed){box.innerHTML='<h2>You were removed from this session.</h2>';return}
- if(ses.status==='lobby'){box.innerHTML=`<h2>You're in, ${esc(me)}!</h2><p>Waiting for the host to start...</p><div id="cloudp"></div><button class="alt" id="rn" type="button" style="width:auto;padding:10px 22px">Change my name</button><div id="rnf" class="hide" style="margin-top:10px"><input id="rni" maxlength="20" value="${esc(me)}" aria-label="New name"><button class="primary" id="rns" type="button">Save name</button><p id="rnm" class="err" role="alert"></p></div>`;lobbyStart()}
+ if(ses.status==='lobby'){box.innerHTML=`<h2>You're in, ${esc(me)}!</h2><p>Waiting for the host to start...</p><div id="cloudp"></div><button class="alt" id="rn" type="button" style="width:auto;padding:10px 22px">Change my name${NLEFT!=null?' ('+NLEFT+' left)':''}</button><div id="rnf" class="hide" style="margin-top:10px"><input id="rni" maxlength="20" value="${esc(me)}" aria-label="New name"><button class="primary" id="rns" type="button">Save name</button><p id="rnm" class="err" role="alert"></p></div>`;lobbyStart()}
  else if(ses.status==='question'){
   const answered=stt.choice_index!=null||stt.text_answer!=null;
   if(answered)fadeSwap(box,`<div class="lockedin">&#10003;</div><h2>Answer locked in</h2>${ansHtml(q,stt.choice_index,stt.text_answer)}<p>Waiting for everyone...</p>`);

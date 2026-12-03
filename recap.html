@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070A14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23E8A93D'/%3E%3C/svg%3E">
+<title>Beacon game recap</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lamp.css"><link rel="stylesheet" href="beacon-theme.css"><link rel="stylesheet" href="feud-ui.css">
+<style>
+.hnav{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}.hnav a{padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:inherit;text-decoration:none;font-weight:700}.hnav a.on{background:rgba(255,200,87,.22);border-color:rgba(255,200,87,.6)}
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:12px 0 26px}
+.qa a{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:22px;text-decoration:none;color:inherit}.qa b{font:800 1.15rem 'Sora','Inter',sans-serif}.qa span{color:var(--sub)}
+.qa a.q{box-shadow:inset 0 0 0 1px rgba(143,124,255,.55)}.qa a.f{box-shadow:inset 0 0 0 1px rgba(59,107,255,.65)}.qa a.s{box-shadow:inset 0 0 0 1px rgba(255,200,87,.5)}
+.sec2{margin:26px 0 8px;font:800 1.25rem 'Sora','Inter',sans-serif}
+.grow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-radius:18px;margin-bottom:10px}
+.grow .t{flex:1;min-width:200px}.grow .t b{display:block}.grow .t small{color:var(--sub)}
+.grow button,.grow a.alt,.grow a.primary{width:auto;padding:9px 16px;font-size:.88rem;border-radius:14px;text-decoration:none;display:inline-block;text-align:center}
+.grow a.primary,#dp{background:linear-gradient(180deg,#FFD479,#FF9F1C);color:#2A1700!important;font-weight:800;box-shadow:0 4px 0 #b36200}.grow a.alt,.alink{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff!important;font-weight:700}
+#dp{display:none}
+.pill{padding:3px 12px;border-radius:999px;font-size:.7rem;font-weight:800;letter-spacing:.1em}.pill.q{background:rgba(143,124,255,.25);color:#cfc6ff}.pill.f{background:rgba(59,107,255,.3);color:#bcd0ff}
+.pill.live{background:rgba(95,214,160,.25);color:#9ff0c9}.pill.done{background:rgba(255,255,255,.12)}
+.empty{padding:18px;color:var(--sub);text-align:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.stat{padding:16px;border-radius:18px;text-align:center}.stat b{display:block;font:800 1.9rem 'Sora','Inter',sans-serif}.stat span{color:var(--sub);font-size:.85rem}
+.podium{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:18px 0 8px;flex-wrap:wrap}.podium .pc{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:110px}.podium .pc b{font-size:1.05rem}
+.rk{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);margin-bottom:8px}.rk .n{width:28px;font-weight:900;opacity:.7}.rk .nm{flex:1;font-weight:700}.rk .sc{font-weight:900;color:var(--accent2)}
+.winb{text-align:center;padding:22px;border-radius:24px;margin:12px 0}.winb h2{margin:0;font:800 clamp(1.8rem,5vw,3rem) 'Sora','Inter',sans-serif}
+.ans{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1)}.ans.miss{opacity:.5}
+@media print{body{background:#fff!important;color:#000!important}.noprint,.hnav,nav,#dockfab,.hstat,.dockhide{display:none!important}.card,.grow,.stat,.rk,.winb{background:#fff!important;border:1px solid #ccc!important;box-shadow:none!important}*{color:#000!important}}
+</style></head><body><main class="wide">
+<section id="login" class="hide" style="max-width:420px;margin:30px auto"><h1 style="text-align:center;font-size:1.4rem">Host login</h1>
+<input id="em" type="email" placeholder="Email" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+<button class="primary" id="li">Log in</button><p id="msg" class="err" role="alert"></p></section>
+<section id="home" class="hide"><div class="noprint hnav"><a href="host.html">&larr; Dashboard</a></div><div id="rc"><p class="empty">Loading...</p></div>
+<div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;margin:18px 0"><button class="primary" id="pr" type="button" style="width:auto;padding:12px 22px">Print or save as PDF</button><button class="alt" id="cp" type="button" style="width:auto;padding:12px 22px">Copy summary</button><a class="alt" id="dp" href="host.html" style="width:auto;padding:12px 22px;border-radius:16px;text-decoration:none;display:none">Duplicate this game</a></div><p id="cm" class="small noprint" role="status"></p></section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script><script src="lamp.js"></script><script src="feud-ui.js"></script><script src="sound.js"></script><script src="spline.js"></script>
+<script>
+const fmt=t=>t?new Date(t).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+', '+new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+let SUM='';
+function quizHtml(r){const s=r.snapshot||{},top=s.top||[],med=['\u{1F947}','\u{1F948}','\u{1F949}'];
+ SUM=(r.title||'Quiz')+'\n'+fmt(r.created_at)+'\n'+(s.players||0)+' players\n'+top.map(x=>x.rank+'. '+x.nickname+': '+x.score).join('\n');
+ const mx=Math.max(1,...top.map(x=>x.score||0));
+ return `<h1 style="margin:0">${esc(r.title||'Quiz')}</h1><p class="small">${esc(fmt(r.created_at))}${r.code?' \u00b7 join code '+esc(r.code):''}</p>
+ <div class="stats"><div class="card stat"><b>${s.players||0}</b><span>Players</span></div><div class="card stat"><b>${s.questions||'-'}</b><span>Questions</span></div><div class="card stat"><b>${top[0]?esc(top[0].nickname):'-'}</b><span>Winner</span></div><div class="card stat"><b>${top[0]?top[0].score:'-'}</b><span>Top score</span></div></div>
+ ${r.ended_at?'':'<p class="small">This game was not finished, so the results may be incomplete.</p>'}
+ <div class="podium">${top.slice(0,3).map(x=>`<div class="pc">${Av.html(x.emoji||med[x.rank-1]||'\u2B50',{size:x.rank===1?96:72,cls:x.rank===1?'cheer':'',name:x.nickname})}<b>${esc(x.nickname)}</b><span>${x.score} pts</span></div>`).join('')}</div>
+ <h2 class="sec2">Final standings</h2>${top.length?top.map(x=>`<div class="rk"><span class="n">${x.rank}</span>${Av.html(x.emoji||'\u2B50',{size:34,name:x.nickname})}<span class="nm">${esc(x.nickname)}</span><span class="sc">${x.score}</span></div>`).join(''):'<p class="empty">No standings were saved for this game.</p>'}`}
+function feudHtml(r){const s=r.snapshot||{},w=s.winner,col=w==='red'?'rgba(255,107,107,.25)':w==='blue'?'rgba(90,169,255,.25)':'rgba(255,200,87,.2)',roster=s.roster||[],rounds=s.rounds||[];
+ const title=w==='tie'?'It was a tie':w==='red'?'Red team won':w==='blue'?'Blue team won':'Game not finished';
+ SUM=(r.title||'Family Feud')+'\n'+fmt(r.created_at)+'\n'+title+(s.red!=null?' ('+s.red+' to '+s.blue+')':'')+'\n'+rounds.map((x,i)=>'Round '+(i+1)+': '+x.q+' ('+(x.board||[]).filter(b=>!b.rest).map(b=>b.text+' '+b.points).join(', ')+')').join('\n');
+ const team=t=>roster.filter(p=>p.team===t).map(p=>`<span title="${esc(p.nickname)}" style="display:inline-flex;align-items:center;gap:6px;margin:3px 8px 3px 0">${Av.html(p.emoji,{size:30,name:p.nickname})}<span>${esc(p.nickname)}</span></span>`).join('')||'<span class="small">No players saved</span>';
+ return `<h1 style="margin:0">${esc(r.title||'Family Feud')}</h1><p class="small">${esc(fmt(r.created_at))}</p>
+ <div class="winb" style="background:${col}"><h2>${esc(title)}</h2>${s.red!=null?`<p style="font:800 1.6rem 'Sora',sans-serif;margin:8px 0 0">Red ${s.red} &middot; Blue ${s.blue}</p>`:''}</div>
+ <div class="stats"><div class="card stat"><b>${rounds.length}</b><span>Rounds</span></div><div class="card stat"><b>${s.players||roster.length}</b><span>Players</span></div></div>
+ <h2 class="sec2">Teams</h2><div class="card" style="padding:16px"><b style="color:#ff9b9b">RED</b><div>${team('red')}</div><b style="color:#9fd0ff;display:block;margin-top:10px">BLUE</b><div>${team('blue')}</div></div>
+ <h2 class="sec2">Rounds</h2>${rounds.length?rounds.map((x,i)=>`<div class="card" style="padding:16px;margin-bottom:10px"><b>${i+1}. ${esc(x.q)}</b>${(x.board||[]).map(b=>`<div class="ans ${b.rest?'miss':''}"><span>${esc(b.text)}${b.rest?' (not guessed)':''}</span><b>${b.points}</b></div>`).join('')}</div>`).join(''):'<p class="empty">No round details were saved.</p>'}`}
+async function start(){g('home').classList.remove('hide');const id=new URLSearchParams(location.search).get('id');
+ const{data:r}=id?await sb.rpc('host_game_get',{p_id:id}):{data:null};
+ if(!r){g('rc').innerHTML='<p class="empty">We could not find that game. Go back to the dashboard and pick one from Recent games.</p>';return}
+ g('rc').innerHTML=r.kind==='feud'?feudHtml(r):quizHtml(r);
+ const dp=g('dp');if(r.kind==='feud'&&r.snapshot&&r.snapshot.setup){dp.href='feud-host.html?dup='+r.id;dp.style.display='inline-block'}else if(r.kind==='quiz'&&r.snapshot&&r.snapshot.study_id){dp.href='present.html?study='+encodeURIComponent(r.snapshot.study_id);dp.style.display='inline-block'}}
+g('pr').onclick=()=>window.print();
+g('cp').onclick=async()=>{try{await navigator.clipboard.writeText(SUM);g('cm').textContent='Summary copied. Paste it into a message or document.'}catch(_){await Dlg.text({title:'Copy this summary',value:SUM,ok:'Done',cancel:''})}};
+
+async function enterHost(){const{data}=await sb.rpc('claim_host');if(!data){await sb.auth.signOut();g('msg').textContent='This account is not the host account.';return false}return true}
+g('li').onclick=async()=>{g('msg').textContent='';const{error}=await sb.auth.signInWithPassword({email:g('em').value.trim(),password:g('pw').value});if(error){g('msg').textContent='Wrong email or password.';return}if(await enterHost()){g('login').classList.add('hide');start()}};
+(async()=>{loadTheme();const{data:ok}=await sb.rpc('is_host');if(ok)start();else g('login').classList.remove('hide')})();
+</script><script src="fx.js" defer></script><script src="bg3d.js" defer></script><script src="shell.js" defer></script></body></html>

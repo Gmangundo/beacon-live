@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070A14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23E8A93D'/%3E%3C/svg%3E">
+<title>Beacon host dashboard</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lamp.css"><link rel="stylesheet" href="beacon-theme.css"><link rel="stylesheet" href="feud-ui.css">
+<style>
+.hnav{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}.hnav a{padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:inherit;text-decoration:none;font-weight:700}.hnav a.on{background:rgba(255,200,87,.22);border-color:rgba(255,200,87,.6)}
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:12px 0 26px}
+.qa a{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:22px;text-decoration:none;color:inherit}.qa b{font:800 1.15rem 'Sora','Inter',sans-serif}.qa span{color:var(--sub)}
+.qa a.q{box-shadow:inset 0 0 0 1px rgba(143,124,255,.55)}.qa a.f{box-shadow:inset 0 0 0 1px rgba(59,107,255,.65)}.qa a.s{box-shadow:inset 0 0 0 1px rgba(255,200,87,.5)}
+.sec2{margin:26px 0 8px;font:800 1.25rem 'Sora','Inter',sans-serif}
+.grow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;border-radius:18px;margin-bottom:10px}
+.grow .t{flex:1;min-width:200px}.grow .t b{display:block}.grow .t small{color:var(--sub)}
+.grow button,.grow a.alt,.grow a.primary{width:auto;padding:9px 16px;font-size:.88rem;border-radius:14px;text-decoration:none;display:inline-block;text-align:center}
+.grow a.primary,#dp{background:linear-gradient(180deg,#FFD479,#FF9F1C);color:#2A1700!important;font-weight:800;box-shadow:0 4px 0 #b36200}.grow a.alt,.alink{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#fff!important;font-weight:700}
+#dp{display:none}
+.pill{padding:3px 12px;border-radius:999px;font-size:.7rem;font-weight:800;letter-spacing:.1em}.pill.q{background:rgba(143,124,255,.25);color:#cfc6ff}.pill.f{background:rgba(59,107,255,.3);color:#bcd0ff}
+.pill.live{background:rgba(95,214,160,.25);color:#9ff0c9}.pill.done{background:rgba(255,255,255,.12)}
+.empty{padding:18px;color:var(--sub);text-align:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.stat{padding:16px;border-radius:18px;text-align:center}.stat b{display:block;font:800 1.9rem 'Sora','Inter',sans-serif}.stat span{color:var(--sub);font-size:.85rem}
+.podium{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:18px 0 8px;flex-wrap:wrap}.podium .pc{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:110px}.podium .pc b{font-size:1.05rem}
+.rk{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.06);margin-bottom:8px}.rk .n{width:28px;font-weight:900;opacity:.7}.rk .nm{flex:1;font-weight:700}.rk .sc{font-weight:900;color:var(--accent2)}
+.winb{text-align:center;padding:22px;border-radius:24px;margin:12px 0}.winb h2{margin:0;font:800 clamp(1.8rem,5vw,3rem) 'Sora','Inter',sans-serif}
+.ans{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1)}.ans.miss{opacity:.5}
+@media print{body{background:#fff!important;color:#000!important}.noprint,.hnav,nav,#dockfab,.hstat,.dockhide{display:none!important}.card,.grow,.stat,.rk,.winb{background:#fff!important;border:1px solid #ccc!important;box-shadow:none!important}*{color:#000!important}}
+</style></head><body><main class="wide">
+<section id="login" class="hide" style="max-width:420px;margin:30px auto"><h1 style="text-align:center;font-size:1.4rem">Host login</h1>
+<input id="em" type="email" placeholder="Email" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+<button class="primary" id="li">Log in</button><p id="msg" class="err" role="alert"></p></section>
+<section id="home" class="hide"><h1 style="margin:0 0 4px">Host dashboard</h1><p class="small" style="margin:0 0 6px">Start a game, pick up where you left off, or reuse something you built before.</p>
+<div class="hnav"><a class="on" href="host.html">Dashboard</a><a href="present.html">Quiz host</a><a href="feud-host.html">Family Feud host</a><a href="studies.html">Studies and AI</a></div>
+<div class="qa"><a class="card q" href="present.html"><b>New quiz</b><span>Pick a study and run it live.</span></a><a class="card f" href="feud-host.html?new=1"><b>New Family Feud</b><span>Build the rounds and start a game.</span></a><a class="card s" href="studies.html"><b>Quiz studies</b><span>Write and reuse quiz question sets.</span></a></div>
+<div id="drafts"></div>
+<h2 class="sec2">Recent games</h2><div id="recent"><p class="empty">Loading...</p></div>
+<h2 class="sec2">Family Feud templates</h2><div id="tpls"><p class="empty">Loading...</p></div>
+<p class="small" style="margin-top:22px">Quiz templates are your studies. Open Quiz studies to edit them, or use Duplicate on a past game to run the same study again.</p></section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script><script src="lamp.js"></script><script src="feud-ui.js"></script><script src="sound.js"></script><script src="spline.js"></script>
+<script>
+const fmt=t=>t?new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+', '+new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'';
+function summary(r){if(r.kind==='feud'){const w=r.winner;return(r.ended_at?(w==='tie'?'Tie':w?(w==='red'?'Red':'Blue')+' won':'Finished'):'Not finished')+(r.red!=null?' ('+r.red+' to '+r.blue+')':'')+(r.rounds?' \u00b7 '+r.rounds+' rounds':'')+(r.players?' \u00b7 '+r.players+' players':'')}
+ return(r.ended_at?'Finished':'Not finished')+(r.players?' \u00b7 '+r.players+' players':'')+(r.code?' \u00b7 code '+r.code:'')}
+async function loadRecent(){const{data,error}=await sb.rpc('host_recent',{p_limit:30});const L=data||[];
+ if(error){g('recent').innerHTML='<p class="empty">Could not load your games. Run sql/03_beacon_host.sql in Supabase first.</p>';return}
+ g('recent').innerHTML=L.length?L.map(r=>`<div class="card grow"><span class="pill ${r.kind==='feud'?'f':'q'}">${r.kind==='feud'?'FEUD':'QUIZ'}</span><div class="t"><b>${esc(r.title||'Untitled game')}</b><small>${esc(fmt(r.created_at))} &middot; ${esc(summary(r))}</small></div><span class="pill ${r.ended_at?'done':'live'}">${r.ended_at?'FINISHED':'IN PROGRESS'}</span>${r.ended_at?`<a class="primary" href="recap.html?id=${r.id}">Recap</a>`:`<a class="primary" href="${r.kind==='feud'?'feud-host.html':'present.html'}">Resume</a>`}${(r.kind==='feud'&&r.has_setup)?`<a class="alt" href="feud-host.html?dup=${r.id}">Duplicate</a>`:''}${(r.kind==='quiz'&&r.study_id)?`<a class="alt" href="present.html?study=${esc(r.study_id)}">Duplicate</a>`:''}<button class="alt" data-del="${r.id}" type="button">Remove</button></div>`).join(''):'<p class="empty">No games yet. Start a quiz or a Family Feud and it will show up here.</p>'}
+async function loadTpls(){const{data}=await sb.rpc('tpl_list',{p_kind:'feud'});const L=data||[];
+ g('tpls').innerHTML=L.length?L.map(t=>`<div class="card grow"><span class="pill f">FEUD</span><div class="t"><b>${esc(t.title)}</b><small>${((t.data&&t.data.rounds)||[]).length} rounds &middot; saved ${esc(fmt(t.updated_at))}</small></div><a class="primary" href="feud-host.html?tpl=${t.id}">Use</a><button class="alt" data-tdel="${t.id}" type="button">Delete</button></div>`).join(''):'<p class="empty">No templates yet. In Family Feud setup, click Save as template.</p>'}
+function loadDrafts(){const out=[];const f=Draft.load('feud');
+ if(f&&f.data&&((f.data.rounds||[]).length||(f.data.q||'').trim()))out.push(`<div class="card grow"><span class="pill f">DRAFT</span><div class="t"><b>Unfinished Family Feud</b><small>${(f.data.rounds||[]).length} rounds, saved ${esc(Draft.when(f.at))} on this device</small></div><a class="primary" href="feud-host.html?new=1">Continue</a><button class="alt" data-ddel="feud" type="button">Discard</button></div>`);
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('beaconDraft:study:')){const d=JSON.parse(localStorage.getItem(k)||'null');if(d&&d.data)out.push(`<div class="card grow"><span class="pill q">DRAFT</span><div class="t"><b>Unsaved quiz changes: ${esc(d.data.title||'Untitled study')}</b><small>Saved ${esc(Draft.when(d.at))} on this device. Open the study to restore them.</small></div><a class="primary" href="studies.html">Open studies</a><button class="alt" data-ddel="${esc(k.slice(12))}" type="button">Discard</button></div>`)}}}catch(_){}
+ g('drafts').innerHTML=out.length?'<h2 class="sec2">Drafts to finish</h2>'+out.join(''):''}
+document.addEventListener('click',async e=>{const d=e.target.dataset;
+ if(d.del&&await Dlg.confirm({title:'Remove this game from your list?',body:'Only the entry on this dashboard is removed. Players keep their XP.',ok:'Remove',danger:true})){await sb.rpc('host_game_delete',{p_id:d.del});loadRecent()}
+ if(d.tdel&&await Dlg.confirm({title:'Delete this template?',body:'It is removed from your account.',ok:'Delete template',danger:true})){await sb.rpc('tpl_delete',{p_id:d.tdel});loadTpls()}
+ if(d.ddel&&await Dlg.confirm({title:'Discard this draft?',body:'The unsaved changes on this device are deleted.',ok:'Discard draft',danger:true})){Draft.clear(d.ddel);loadDrafts()}});
+function start(){g('home').classList.remove('hide');loadDrafts();loadRecent();loadTpls()}
+
+async function enterHost(){const{data}=await sb.rpc('claim_host');if(!data){await sb.auth.signOut();g('msg').textContent='This account is not the host account.';return false}return true}
+g('li').onclick=async()=>{g('msg').textContent='';const{error}=await sb.auth.signInWithPassword({email:g('em').value.trim(),password:g('pw').value});if(error){g('msg').textContent='Wrong email or password.';return}if(await enterHost()){g('login').classList.add('hide');start()}};
+(async()=>{loadTheme();const{data:ok}=await sb.rpc('is_host');if(ok)start();else g('login').classList.remove('hide')})();
+</script><script src="fx.js" defer></script><script src="bg3d.js" defer></script><script src="shell.js" defer></script></body></html>

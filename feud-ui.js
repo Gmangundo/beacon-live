@@ -70,8 +70,9 @@ window.PlayersPanel=(()=>{let ov,cfg;
   (list.length?list.map(p=>'<div class="plr"><span>'+Av.html(p.emoji||'\u{1F981}',{size:38,name:p.name})+'</span><b>'+esc(p.name)+(p.team?'<small class="tm '+p.team+'">'+p.team.toUpperCase()+'</small>':'')+'</b><button type="button" class="alt" data-rn="'+esc(p.id)+'">Rename</button><button type="button" class="alt dng" data-rm="'+esc(p.id)+'">Remove</button></div>').join(''):'<p class="small">Nobody has joined yet.</p>')+'</div></div>'}
  async function click(e){const t=e.target;if(t===ov||t.dataset.x){close();return}
   const rn=t.dataset.rn,rm=t.dataset.rm,p=cfg.list().find(x=>String(x.id)===(rn||rm));if(!p)return;
-  if(rn){const v=prompt('New name for '+p.name+':',p.name);if(v&&v.trim()){const r=await cfg.rename(p.id,v.trim());if(r&&r.ok===false)alert(r.error==='nickname_taken'?'That name is already taken.':'That name is not allowed. Use 2 to 20 letters or numbers.')}}
-  else if(rm&&confirm('Remove '+p.name+' from the game?'))await cfg.remove(p.id);
+  if(rn){const v=await Dlg.prompt({title:'Rename player',body:'New name for '+p.name+' (2 to 20 characters):',value:p.name,ok:'Rename'});
+   if(v&&v.trim()){const r=await cfg.rename(p.id,v.trim());if(r&&r.ok===false)await Dlg.alert({title:'Could not rename',body:r.error==='nickname_taken'?'That name is already taken.':'That name is not allowed. Use 2 to 20 letters or numbers.'})}}
+  else if(rm&&await Dlg.confirm({title:'Remove '+p.name+'?',body:'They will be taken out of the game and cannot rejoin it.',ok:'Remove player',danger:true}))await cfg.remove(p.id);
   if(cfg.after)await cfg.after();paint()}
  function open(){close();ov=document.createElement('div');ov.className='plov';ov.setAttribute('role','dialog');ov.setAttribute('aria-label','Players');ov.onclick=click;document.body.appendChild(ov);paint()}
  function close(){if(ov){ov.remove();ov=null}}
@@ -80,3 +81,68 @@ window.PlayersPanel=(()=>{let ov,cfg;
   window.__plb=b;update()}
  function update(){if(window.__plb&&cfg)window.__plb.innerHTML='<span>Players</span><span style="padding:2px 12px;border-radius:999px;font-size:.8rem;background:#FFC857;color:#2A1700">'+cfg.list().length+'</span>';paint()}
  return{dock,update,open,close}})();
+
+// ---------- styled dialogs (replace the browser's plain confirm / alert / prompt) ----------
+window.Dlg=(()=>{
+ function open(o){return new Promise(res=>{const prev=document.activeElement,ov=document.createElement('div');ov.className='dlgov';
+  const id='dlg'+Math.random().toString(36).slice(2,7);
+  ov.innerHTML='<div class="dlg'+(o.danger?' danger':'')+'" role="dialog" aria-modal="true" aria-labelledby="'+id+'t"><h3 id="'+id+'t">'+esc(o.title||'')+'</h3>'+(o.body?'<p>'+esc(o.body)+'</p>':'')+
+   (o.list?'<ul>'+o.list.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
+   (o.multiline?'<textarea id="'+id+'i" rows="9" placeholder="'+esc(o.placeholder||'')+'" aria-label="'+esc(o.title||'Text')+'">'+esc(o.value||'')+'</textarea>':o.input?'<input id="'+id+'i" value="'+esc(o.value||'')+'" aria-label="'+esc(o.title||'Text')+'" maxlength="'+(o.max||60)+'" autocomplete="off">':'')+
+   (o.word?'<p class="small">Type <b>'+esc(o.word)+'</b> to confirm:</p><input id="'+id+'w" autocomplete="off" aria-label="Type '+esc(o.word)+' to confirm">':'')+
+   '<div class="dlga">'+(o.cancel?'<button type="button" class="alt" data-c="1">'+esc(o.cancel)+'</button>':'')+'<button type="button" class="'+(o.danger?'dng2':'primary')+'" data-o="1"'+(o.word?' disabled':'')+'>'+esc(o.ok||'OK')+'</button></div></div>';
+  document.body.appendChild(ov);
+  const box=ov.firstChild,okb=ov.querySelector('[data-o]'),inp=ov.querySelector('#'+id+'i'),wd=ov.querySelector('#'+id+'w');
+  const done=v=>{ov.remove();try{prev&&prev.focus&&prev.focus()}catch(_){}res(v)};
+  if(wd)wd.oninput=()=>{okb.disabled=wd.value.trim().toUpperCase()!==String(o.word).toUpperCase()};
+  ov.onclick=e=>{if(e.target===ov&&o.cancel)done(o.input||o.multiline?null:false);else if(e.target.dataset.c)done(o.input||o.multiline?null:false);else if(e.target.dataset.o&&!okb.disabled)done(o.input||o.multiline?(inp.value):true)};
+  ov.onkeydown=e=>{if(e.key==='Escape'&&o.cancel){e.preventDefault();done(o.input||o.multiline?null:false)}
+   else if(e.key==='Enter'&&!o.multiline&&e.target.tagName!=='BUTTON'&&!okb.disabled){e.preventDefault();done(o.input?(inp.value):true)}
+   else if(e.key==='Tab'){const f=[...box.querySelectorAll('button:not([disabled]),input,textarea')];if(!f.length)return;const i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus()}};
+  (inp||wd||okb).focus();if(inp&&inp.select&&!o.multiline)inp.select()})}
+ function pick(o){return new Promise(res=>{const prev=document.activeElement,ov=document.createElement('div');ov.className='dlgov';
+  ov.innerHTML='<div class="dlg" role="dialog" aria-modal="true" aria-label="'+esc(o.title)+'"><h3>'+esc(o.title)+'</h3>'+(o.body?'<p>'+esc(o.body)+'</p>':'')+'<div class="pkl">'+o.items.map(it=>'<div class="rrow"><span><b>'+esc(it.label)+'</b><br><small>'+esc(it.sub||'')+'</small></span><button type="button" class="primary" data-u="'+esc(it.id)+'">Use</button>'+(o.del?'<button type="button" class="alt" data-d="'+esc(it.id)+'">Delete</button>':'')+'</div>').join('')+'</div><div class="dlga"><button type="button" class="alt" data-c="1">Close</button></div></div>';
+  document.body.appendChild(ov);const done=v=>{ov.remove();try{prev&&prev.focus()}catch(_){}res(v)};
+  ov.onclick=e=>{const t=e.target;if(t===ov||t.dataset.c)done(null);else if(t.dataset.u)done({use:t.dataset.u});else if(t.dataset.d)done({del:t.dataset.d})};
+  ov.onkeydown=e=>{if(e.key==='Escape')done(null)};(ov.querySelector('[data-u]')||ov.querySelector('[data-c]')).focus()})}
+ return{pick,confirm:o=>open({cancel:'Cancel',...o}),alert:o=>open(typeof o==='string'?{body:o}:o).then(()=>{}),prompt:o=>open({input:true,cancel:'Cancel',...o}),text:o=>open({multiline:true,cancel:'Cancel',...o})}})();
+
+// ---------- drafts: autosave on this device ----------
+window.Draft=(()=>{const K=k=>'beaconDraft:'+k,pad=n=>String(n).padStart(2,'0'),when=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+ return{save(k,data){try{localStorage.setItem(K(k),JSON.stringify({at:Date.now(),data}));return Date.now()}catch(_){return 0}},
+  load(k){try{return JSON.parse(localStorage.getItem(K(k))||'null')}catch(_){return null}},clear(k){try{localStorage.removeItem(K(k))}catch(_){}},when}})();
+
+// ---------- paste-in importers ----------
+window.Bulk=(()=>{
+ const blocks=t=>String(t||'').replace(/\r/g,'').split(/\n\s*\n/).map(b=>b.split('\n').map(l=>l.trim()).filter(Boolean)).filter(b=>b.length);
+ const clean=l=>l.replace(/^[-*\u2022]\s*(?=\S)/,'').replace(/^\(?[A-Da-d1-4][\).:]\s+/,'').trim();
+ // Quiz: first line = question, next lines = options. Mark the right one with * (before or after) or finish with "Answer: B".
+ function quiz(text,def){const out=[],warn=[];blocks(text).forEach((b,n)=>{
+  if(b.length<3){warn.push('Block '+(n+1)+': needs a question and at least 2 options, skipped.');return}
+  const prompt=b[0].replace(/^(?:Q(?:uestion)?\s*\d*[:.)]|\d+[.)])\s*/i,'').trim();let lines=b.slice(1),ans=null;
+  const al=lines.findIndex(l=>/^(answer|ans|correct)\s*[:=]/i.test(l));if(al>=0){ans=lines[al].replace(/^[^:=]*[:=]\s*/,'').trim();lines.splice(al,1)}
+  let correct=-1;const opts=lines.map((l,i)=>{const m=/^\*|\*$|\u2713|\u2714/.test(l);if(m&&correct<0)correct=i;return clean(l.replace(/^\*+|\*+$/g,'').replace(/[\u2713\u2714]/g,'').trim())});
+  if(ans!==null&&correct<0){const k=/^[A-Da-d]$/.test(ans)?ans.toUpperCase().charCodeAt(0)-65:opts.findIndex(o=>o.toLowerCase()===ans.toLowerCase());if(k>=0&&k<opts.length)correct=k}
+  const tf=opts.length===2&&opts[0].toLowerCase()==='true'&&opts[1].toLowerCase()==='false';
+  if(opts.length>4)warn.push('Question '+(n+1)+': only the first 4 options were kept.');
+  if(correct<0){correct=0;warn.push('Question '+(n+1)+': no correct answer marked, so option 1 was assumed. Check it.')}
+  if(correct>3){correct=0;warn.push('Question '+(n+1)+': the correct answer was beyond option 4, so option 1 was assumed.')}
+  out.push({kind:tf?'true_false':'multiple_choice',prompt:prompt.slice(0,300),opts:tf?['True','False','','']:[...opts.slice(0,4),'','','',''].slice(0,4),correct,time:def.time,pts:def.pts,scaleLo:'Strongly disagree',scaleHi:'Strongly agree'})});
+  return{items:out,warn}}
+ // Feud: first line = question, next lines = "Answer, points" (words after | are other wordings). No points? They are filled in automatically.
+ function feud(text){const out=[],warn=[];blocks(text).forEach((b,n)=>{
+  const q=b[0].replace(/^(?:Q(?:uestion)?\s*\d*[:.)]|\d+[.)])\s*/i,'').trim(),rows=b.slice(1);
+  if(!q||rows.length<2){warn.push('Round '+(n+1)+': needs a question and at least 2 answers, skipped.');return}
+  const answers=rows.slice(0,8).map((l,i)=>{const k=l.lastIndexOf(','),hasPts=k>=0&&/^\d+$/.test(l.slice(k+1).trim()),t=(hasPts?l.slice(0,k):l).trim(),p=t.split('|').map(x=>x.trim()).filter(Boolean);
+   return{text:p[0]||t,alts:p.slice(1),points:hasPts?parseInt(l.slice(k+1)):Math.max(5,40-i*6)}});
+  if(rows.length>8)warn.push('Round '+(n+1)+': only the first 8 answers were kept.');
+  out.push({question:q.slice(0,200),answers})});return{items:out,warn}}
+ return{quiz,feud}})();
+
+// ---------- live status bar for host screens ----------
+window.HostStatus=(()=>{let el,last=0,lab='';
+ function mount(){if(el)return el;el=document.createElement('div');el.className='hstat';el.setAttribute('role','status');el.setAttribute('aria-live','off');
+  const m=document.querySelector('main');(m||document.body).insertBefore(el,(m||document.body).firstChild);draw();setInterval(draw,1000);addEventListener('online',draw);addEventListener('offline',draw);return el}
+ function draw(){if(!el)return;const age=last?Math.round((Date.now()-last)/1000):null,off=!navigator.onLine,st=off?'bad':age===null?'warn':age<8?'ok':age<20?'warn':'bad';
+  el.className='hstat '+st;el.innerHTML='<i></i><b>'+(off?'Offline':st==='ok'?'Connected':age===null?'Connecting...':st==='warn'?'Slow connection':'Connection lost')+'</b><span>'+esc(lab)+'</span><em>'+(age===null?'':'updated '+(age<2?'just now':age+'s ago'))+'</em>'}
+ return{mount,ok(){last=Date.now();draw()},set(l){lab=l||'';draw()}}})();

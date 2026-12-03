@@ -13,6 +13,8 @@
 <section id="setup" class="hide" style="max-width:640px;margin:auto"><h1>Family Feud: build the survey</h1>
 <div class="card" style="padding:18px;margin:14px 0"><b>Build it with AI</b><div id="aic" aria-live="polite" style="max-height:230px;overflow:auto;margin:10px 0;display:flex;flex-direction:column;gap:8px"></div>
 <div style="display:flex;gap:8px"><input id="aii" placeholder="Tell the AI about your group and topic" aria-label="Message to the AI" style="flex:1" autocomplete="off"><button class="primary" id="aig" style="width:auto;padding:12px 22px">Send</button></div></div>
+<div id="rec"></div>
+<div class="toolbar"><button class="alt" id="bk" type="button">Paste rounds</button><button class="alt" id="tsv" type="button">Save as template</button><button class="alt" id="tld" type="button">Load template</button><span class="sv" id="svs"></span></div>
 <h2 style="font-size:1.1rem;margin:18px 0 6px">Rounds in this game</h2><div id="rl" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
 <input id="q" placeholder="Question" aria-label="Question">
 <textarea id="ans" rows="6" placeholder="One answer per line, with points:&#10;Genesis, 38&#10;Psalms | Psalm | Book of Psalms, 24&#10;John, 18&#10;(words after | are other wordings players may type)" aria-label="Answers and points"></textarea>
@@ -25,7 +27,8 @@
 let G,P=[],ans=[],PEND=null,QRS={},TSEQ=-1,TSTART=0,TFIRED=-1,SIG='',LT='',MOOD=null,SEEN=new Set(),FIRST=true,cheat=false,nextMode=false,CODES={},ROUNDS=[],QUEUE=[],RN=1;
 (async()=>{loadTheme();const{data:ok}=await sb.rpc('is_host');if(!ok){g('gate').classList.remove('hide');return}
  const{data:r}=await sb.from('feud_games').select('*').eq('active',true).order('created_at',{ascending:false}).limit(1);
- if(r&&r[0])open(r[0]);else g('setup').classList.remove('hide')})();
+ const want=/[?&](dup|tpl|new)=/.test(location.search);
+ if(r&&r[0]&&!want)open(r[0]);else{g('setup').classList.remove('hide');if(!(want&&await loadFromLink()))checkRec()}})();
 async function aiWhy(error,data){let e=data&&data.error;if(!e&&error&&error.context&&error.context.json){try{e=(await error.context.json()).error}catch(_){}}
  return e==='host_only'?'Please log in as host first.':e==='no_key'?'The AI key is missing. Save GEMINI_API_KEY in Supabase.':e==='ai_failed'?'The AI service was busy. Please try again in a moment.':'Something went wrong talking to the AI. Please try again.'}
 const AIM=[];
@@ -38,11 +41,46 @@ async function aiSend(){const t=g('aii').value.trim();if(!t)return;say('user',t)
  if(data.ready&&Array.isArray(data.rounds)&&data.rounds.length){data.rounds.forEach(r=>{if(r&&r.question&&Array.isArray(r.answers))ROUNDS.push({question:String(r.question),answers:r.answers.map(x=>({text:String(x.text).replace(/,/g,' '),points:parseInt(x.points)||0}))})});listRounds();say('ai','I added '+data.rounds.length+' rounds below. Remove any you do not want, then click Start game.')}}
 g('aig').onclick=aiSend;g('aii').onkeydown=e=>{if(e.key==='Enter')aiSend()};
 function parseAns(){return g('ans').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.lastIndexOf(','),t=(i<0?l:l.slice(0,i)).trim(),p=t.split('|').map(x=>x.trim()).filter(Boolean);return{text:p[0]||t,alts:p.slice(1),points:i<0?0:parseInt(l.slice(i+1))||0}})}
-function listRounds(){g('rl').innerHTML=ROUNDS.map((r,i)=>`<div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.07)"><b style="color:var(--accent2)">${i+1}</b><span style="flex:1">${esc(r.question)} <span class="small">(${r.answers.length} answers)</span></span><button class="alt" data-rm="${i}" style="width:auto;padding:6px 12px">Remove</button></div>`).join('')||'<p class="small">No rounds yet. Chat with the AI, or type one below and click Add this round.</p>'}
+function listRounds(){g('rl').innerHTML=ROUNDS.map((r,i)=>`<div class="rrow"><b style="color:var(--accent2)">${i+1}</b><span>${esc(r.question)} <span class="small">(${r.answers.length} answers)</span></span><button class="alt" data-a="up" data-i="${i}" aria-label="Move round ${i+1} up" ${i?'':'disabled'}>&uarr;</button><button class="alt" data-a="dn" data-i="${i}" aria-label="Move round ${i+1} down" ${i<ROUNDS.length-1?'':'disabled'}>&darr;</button><button class="alt" data-a="dup" data-i="${i}">Duplicate</button><button class="alt" data-a="ed" data-i="${i}">Edit</button><button class="alt" data-a="rm" data-i="${i}">Remove</button></div>`).join('')||'<p class="small">No rounds yet. Chat with the AI, paste a list, or type one below and click Add this round.</p>'}
 listRounds();
-g('rl').onclick=e=>{const b=e.target.closest('[data-rm]');if(b){ROUNDS.splice(+b.dataset.rm,1);listRounds()}};
-function addRound(){const a=parseAns(),q=g('q').value.trim();if(!q||a.length<2){g('msg').textContent='Add a question and at least 2 answers.';return false}g('msg').textContent='';ROUNDS.push({question:q,answers:a});g('q').value='';g('ans').value='';listRounds();return true}
-g('add').onclick=addRound;
+g('rl').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.i,a=b.dataset.a;
+ if(a==='rm'){if(!await Dlg.confirm({title:'Remove round '+(i+1)+'?',body:ROUNDS[i].question,ok:'Remove round',danger:true}))return;ROUNDS.splice(i,1)}
+ else if(a==='up'&&i>0)[ROUNDS[i-1],ROUNDS[i]]=[ROUNDS[i],ROUNDS[i-1]];
+ else if(a==='dn'&&i<ROUNDS.length-1)[ROUNDS[i+1],ROUNDS[i]]=[ROUNDS[i],ROUNDS[i+1]];
+ else if(a==='dup')ROUNDS.splice(i+1,0,JSON.parse(JSON.stringify(ROUNDS[i])));
+ else if(a==='ed'){if((g('q').value.trim()||g('ans').value.trim())&&!addRound())return;const r=ROUNDS.splice(i,1)[0];g('q').value=r.question;g('ans').value=r.answers.map(x=>[x.text,...(x.alts||[])].join(' | ')+', '+x.points).join('\n');g('q').focus()}
+ listRounds();draftNow()};
+let DT=null;
+async function logEnd(){const{data:g2}=await sb.from('feud_games').select('rounds,red_score,blue_score,winner').eq('id',G.id).single();const{data:pl}=await sb.from('feud_players').select('team,nickname,emoji').eq('game_id',G.id).eq('removed',false);
+ if(g2)await sb.rpc('host_log_game',{p_kind:'feud',p_ref:G.id,p_title:'',p_code:null,p_snapshot:{red:g2.red_score,blue:g2.blue_score,winner:g2.winner,rounds:g2.rounds||[],roster:pl||[],players:(pl||[]).length},p_ended:true})}
+function draftNow(){clearTimeout(DT);DT=setTimeout(()=>{const s=g('svs');if(!ROUNDS.length&&!g('q').value.trim()&&!g('ans').value.trim()){Draft.clear('feud');if(s){s.textContent='';s.className='sv'}return}
+ const t=Draft.save('feud',{rounds:ROUNDS,q:g('q').value,ans:g('ans').value});if(s){s.textContent=t?'Draft saved on this device at '+Draft.when(t):'Could not save a draft on this device.';s.className='sv'+(t?' ok':'')}},600)}
+g('q').addEventListener('input',draftNow);g('ans').addEventListener('input',draftNow);
+function checkRec(){const d=Draft.load('feud');const has=d&&d.data&&((d.data.rounds||[]).length||(d.data.q||'').trim()||(d.data.ans||'').trim());
+ if(!has||ROUNDS.length||g('q').value.trim()||g('ans').value.trim()){g('rec').innerHTML='';return}
+ g('rec').innerHTML='<div class="recbar"><span>We found an unfinished draft from '+Draft.when(d.at)+' on this device ('+(d.data.rounds||[]).length+' rounds).</span><button class="primary" id="rr" type="button">Restore it</button><button class="alt" id="rd" type="button">Discard</button></div>';
+ g('rr').onclick=()=>{ROUNDS=d.data.rounds||[];g('q').value=d.data.q||'';g('ans').value=d.data.ans||'';g('rec').innerHTML='';listRounds();draftNow()};
+ g('rd').onclick=()=>{Draft.clear('feud');g('rec').innerHTML=''}}
+g('bk').onclick=async()=>{const t=await Dlg.text({title:'Paste rounds',body:'One round per block, with a blank line between rounds. First line is the question, then one answer per line as "Answer, points". Words after | are other wordings players may type. Leave out the points and they are filled in for you.',placeholder:'Name something you find in a kitchen\nSpoon, 40\nPot | Cooking pot, 30\nFridge, 20\n\nName a fruit that is red\nApple\nStrawberry\nCherry',ok:'Add rounds'});
+ if(!t||!t.trim())return;const r=Bulk.feud(t);
+ if(!r.items.length){await Dlg.alert({title:'Nothing to add',body:'I could not find a complete round. Each block needs a question and at least 2 answers.',list:r.warn});return}
+ ROUNDS.push(...r.items);listRounds();draftNow();await Dlg.alert({title:'Added '+r.items.length+(r.items.length===1?' round':' rounds'),body:r.warn.length?'Please check these:':'Review them below, then start the game.',list:r.warn})};
+g('tsv').onclick=async()=>{if((g('q').value.trim()||g('ans').value.trim())&&!addRound())return;if(!ROUNDS.length){await Dlg.alert({title:'Nothing to save yet',body:'Add at least one round first.'});return}
+ const t=await Dlg.prompt({title:'Save as template',body:'Name this template so you can reuse these '+ROUNDS.length+' rounds in future games.',value:ROUNDS[0].question.slice(0,50),ok:'Save template',max:120});if(!t||!t.trim())return;
+ const{data}=await sb.rpc('tpl_save',{p_id:null,p_kind:'feud',p_title:t.trim(),p_data:{rounds:ROUNDS}});
+ await Dlg.alert(data&&data.ok?{title:'Template saved',body:'Find it under Load template, or on your dashboard.'}:{title:'Could not save',body:'Make sure sql/03_beacon_host.sql was run in Supabase.'})};
+g('tld').onclick=async()=>{const{data}=await sb.rpc('tpl_list',{p_kind:'feud'});const L=data||[];
+ if(!L.length){await Dlg.alert({title:'No templates yet',body:'Build some rounds and click Save as template first.'});return}
+ const r=await Dlg.pick({title:'Load a template',body:'The rounds are added to your list.',del:true,items:L.map(x=>({id:x.id,label:x.title,sub:((x.data&&x.data.rounds)||[]).length+' rounds'}))});
+ if(!r)return;if(r.del){if(await Dlg.confirm({title:'Delete this template?',body:'It is removed from your account.',ok:'Delete template',danger:true})){await sb.rpc('tpl_delete',{p_id:r.del})}return g('tld').onclick()}
+ const t=L.find(x=>x.id===r.use);if(t&&t.data&&t.data.rounds){ROUNDS.push(...JSON.parse(JSON.stringify(t.data.rounds)));listRounds();draftNow()}};
+async function loadFromLink(){const p=new URLSearchParams(location.search);const dup=p.get('dup'),tpl=p.get('tpl');if(!dup&&!tpl)return false;
+ let rounds=null;if(dup){const{data}=await sb.rpc('host_game_get',{p_id:dup});rounds=data&&data.snapshot&&data.snapshot.setup}
+ if(tpl){const{data}=await sb.rpc('tpl_list',{p_kind:'feud'});const t=(data||[]).find(x=>x.id===tpl);rounds=t&&t.data&&t.data.rounds}
+ if(rounds&&rounds.length){ROUNDS=JSON.parse(JSON.stringify(rounds));listRounds();g('msg').textContent='Loaded '+rounds.length+' rounds. Edit them if you like, then start the game.';draftNow();return true}
+ g('msg').textContent='Could not load those rounds.';return false}
+function addRound(){const a=parseAns(),q=g('q').value.trim();if(!q||a.length<2){g('msg').textContent='Add a question and at least 2 answers.';return false}g('msg').textContent='';ROUNDS.push({question:q,answers:a});g('q').value='';g('ans').value='';listRounds();draftNow();return true}
+g('add').onclick=()=>{addRound();draftNow()};
 function saveQ(){try{localStorage.feudq=JSON.stringify({g:G&&G.id,Q:QUEUE,RN})}catch(_){}}
 g('mk').onclick=async()=>{g('msg').textContent='';if((g('q').value.trim()||g('ans').value.trim())&&!addRound())return;
  if(!ROUNDS.length){g('msg').textContent='Add at least one round first.';return}
@@ -50,11 +88,11 @@ g('mk').onclick=async()=>{g('msg').textContent='';if((g('q').value.trim()||g('an
  const{data,error}=await sb.rpc(nextMode?'feud_next_round':'feud_create',nextMode?{p_game:G.id,p_question:first.question,p_answers:first.answers}:{p_question:first.question,p_answers:first.answers});
  if(error||!data||data.error){QUEUE.splice(QUEUE.length-added.length);ROUNDS.unshift(first,...added);listRounds();g('msg').textContent='Could not save. Did you run all the SQL?';return}
  ans=first.answers;SIG='';SEEN=new Set();listRounds();
- if(nextMode){nextMode=false;RN++;saveQ();g('setup').classList.add('hide');g('stage').classList.remove('hide');refresh()}else{RN=1;open(data);saveQ()}};
-function open(game){G=game;try{const z=JSON.parse(localStorage.feudq||'null');if(z&&z.g===G.id){QUEUE=z.Q||[];RN=z.RN||1}}catch(_){}g('setup').classList.add('hide');g('stage').classList.remove('hide');sb.rpc('feud_get_codes',{p_game:G.id}).then(r=>{if(r.data&&!r.data.error){CODES=r.data;draw()}});
+ if(nextMode){nextMode=false;RN++;saveQ();g('setup').classList.add('hide');g('stage').classList.remove('hide');refresh()}else{RN=1;open(data);saveQ();Draft.clear('feud');sb.rpc('host_log_game',{p_kind:'feud',p_ref:data.id,p_title:'Family Feud: '+first.question.slice(0,80),p_code:null,p_snapshot:{setup:[first,...added],players:0},p_ended:false})}};
+function open(game){G=game;HostStatus.mount();try{const z=JSON.parse(localStorage.feudq||'null');if(z&&z.g===G.id){QUEUE=z.Q||[];RN=z.RN||1}}catch(_){}g('setup').classList.add('hide');g('stage').classList.remove('hide');sb.rpc('feud_get_codes',{p_game:G.id}).then(r=>{if(r.data&&!r.data.error){CODES=r.data;draw()}});
  if(window._fc)sb.removeChannel(window._fc);clearInterval(window._fi);window._fc=sb.channel('fh'+G.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'feud_games',filter:'id=eq.'+G.id},refresh).subscribe();window._fi=setInterval(refresh,2500);refresh()}
 async function refresh(){const[a,b,c]=await Promise.all([sb.from('feud_games').select('*').eq('id',G.id).single(),sb.from('feud_players').select('id,team,nickname,emoji').eq('game_id',G.id).eq('removed',false),sb.from('feud_secret').select('answers,pending').eq('game_id',G.id).single()]);
- if(a.data)G=a.data;P=b.data||[];if(c.data){ans=c.data.answers;PEND=c.data.pending}draw();
+ if(a.data){G=a.data;HostStatus.ok()}P=b.data||[];HostStatus.set((G.ended?'Game ended':G.mode==='auto'?({idle:'Ready',faceoff:'Face-off',play:'Round in play',steal:'Steal chance',over:'Round over'}[G.phase]||G.phase):(G.status==='open'?'Buzzers open':G.status==='buzzed'?'Someone buzzed in':'Buzzers locked'))+' \u00b7 round '+RN+' \u00b7 '+P.length+(P.length===1?' player':' players'));if(c.data){ans=c.data.answers;PEND=c.data.pending}draw();
  if(!window.__pd){window.__pd=1;PlayersPanel.dock({list:()=>P.map(p=>({id:p.id,name:p.nickname,emoji:p.emoji,team:p.team})),remove:async id=>{await sb.rpc('feud_remove_player',{p_game:G.id,p_player:id})},rename:async(id,n)=>(await sb.rpc('feud_rename_player',{p_game:G.id,p_player:id,p_nick:n})).data,after:refresh})}PlayersPanel.update()}
 const pl=t=>P.filter(p=>p.team===t).map(p=>`<span title="${esc(p.nickname)}">${esc(p.emoji)}</span>`).join('');
 let AC,prev={};
@@ -133,10 +171,10 @@ setInterval(()=>{if(!tActive())return;const el=(Date.now()-TSTART)/1000,f=Math.m
 g('ctl').onclick=async e=>{if(e.target.id==='callbtn'){Call.toggle(g('call'),G.id,false);return}if(e.target.id==='ch'){cheat=e.target.checked;draw();return}const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;
  if(a==='open'||a==='closed')await sb.rpc('feud_status',{p_game:G.id,p_status:a});
  else if(a==='mode')await sb.rpc('feud_set_mode',{p_game:G.id,p_mode:b.dataset.m});
- else if(a==='start'){const{data:d}=await sb.rpc('feud_auto_start',{p_game:G.id});if(d&&!d.ok)alert(d.error==='no_players'?'Each team needs at least one player. Ask players to join with their team codes first.':d.error==='already_started'?'This round has already started. Use Next question for a fresh round.':'Could not start the face-off.')}
+ else if(a==='start'){const{data:d}=await sb.rpc('feud_auto_start',{p_game:G.id});if(d&&!d.ok)await Dlg.alert({title:'Could not start the face-off',body:d.error==='no_players'?'Each team needs at least one player. Ask players to join with their team codes first.':d.error==='already_started'?'This round has already started. Use Next question for a fresh round.':'Please try again.'})}
  else if(a==='accept'||a==='reject')await sb.rpc('feud_confirm',{p_game:G.id,p_accept:a==='accept'});
  else if(a==='skip')await sb.rpc('feud_skip',{p_game:G.id});
- else if(a==='end'){if(confirm('End the game and announce the winner? Final scores: Red '+G.red_score+', Blue '+G.blue_score)){const{data:d}=await sb.rpc('feud_end',{p_game:G.id});if(d&&d.ok){try{confettiBurst(140);Sound.cheer&&Sound.cheer()}catch(_){}}else alert('Could not end the game. Make sure sql/01_beacon_setup.sql was run again in Supabase.')}}
+ else if(a==='end'){if(await Dlg.confirm({title:'End the game?',body:'The winner is announced on every screen and everyone\'s XP is saved. This cannot be undone.',list:['Red: '+G.red_score+' points','Blue: '+G.blue_score+' points'],ok:'End game',danger:true})){const{data:d}=await sb.rpc('feud_end',{p_game:G.id});if(d&&d.ok){try{confettiBurst(140);Sound.cheer&&Sound.cheer()}catch(_){}logEnd()}else await Dlg.alert({title:'Could not end the game',body:'Make sure sql/01_beacon_setup.sql was run again in Supabase.'})}}
  else if(a==='timer'){const o=[0,15,20,30];await sb.rpc('feud_set_timer',{p_game:G.id,p_secs:o[(o.indexOf(G.turn_secs||0)+1)%o.length]})}
  else if(a==='rest')await sb.rpc('feud_reveal_rest',{p_game:G.id});
  else if(a==='fm'){fmOpen();return}
@@ -144,6 +182,6 @@ g('ctl').onclick=async e=>{if(e.target.id==='callbtn'){Call.toggle(g('call'),G.i
  else if(a==='strike')await sb.rpc('feud_strike',{p_game:G.id});
  else if(a==='rev')await sb.rpc('feud_reveal',{p_game:G.id,p_index:+b.dataset.i,p_team:b.dataset.t});
  else if(a==='next'&&QUEUE.length){const r=QUEUE.shift();const{data:d}=await sb.rpc('feud_next_round',{p_game:G.id,p_question:r.question,p_answers:r.answers});if(d&&d.ok){ans=r.answers;RN++;saveQ()}else QUEUE.unshift(r)}
- else if(a==='new'||a==='next'){nextMode=a==='next';if(a==='new'){ROUNDS=[];QUEUE=[];RN=1;listRounds()}g('mk').textContent=nextMode?'Start next round':'Start game';g('stage').classList.add('hide');g('setup').classList.remove('hide');return}
+ else if(a==='new'||a==='next'){if(a==='new'&&!G.ended&&!await Dlg.confirm({title:'Start a brand new game?',body:'The current game stays in your recent games, but players will need new team codes.',ok:'New game',danger:true}))return;nextMode=a==='next';if(a==='new'){ROUNDS=[];QUEUE=[];RN=1;listRounds()}g('mk').textContent=nextMode?'Start next round':'Start game';g('stage').classList.add('hide');g('setup').classList.remove('hide');return}
  refresh()};
 </script><script src="fx.js" defer></script><script src="bg3d.js" defer></script><script src="shell.js" defer></script><script>React.bar(()=>typeof G!=='undefined'&&G?'react-feud-'+G.id:null,()=>{if(typeof G==='undefined'||!G)return null;const r=G.red_score,b=G.blue_score,tie=r===b,w=r>b?'red':'blue';return{title:tie?"It's a tie!":(w==='red'?'RED':'BLUE')+' TEAM WINS!',sub:r+' to '+b,color:tie?'#FFC857':(w==='red'?'#FF6B6B':'#5AA9FF'),emojis:(typeof P!=='undefined'?P:[]).filter(p=>tie||p.team===w).map(p=>p.emoji)}});</script></body></html>

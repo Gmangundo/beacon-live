@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070A14">
 <title>Beacon studies</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="lamp.css"><link rel="stylesheet" href="beacon-theme.css">
+<link rel="stylesheet" href="lamp.css"><link rel="stylesheet" href="beacon-theme.css"><link rel="stylesheet" href="feud-ui.css">
 <style>.oprow input[type=text]{margin:4px 0}.card label{flex:1;min-width:140px}</style></head>
 <body><main class="wide" style="max-width:1180px">
 <div class="app-shell">
@@ -14,6 +14,7 @@
 <circle cx="24" cy="24" r="9" fill="url(#bg)"/>
 <path d="M9 44 L16 20 H32 L39 44 Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
 <defs><linearGradient id="bg" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#E8A93D"/><stop offset="1" stop-color="#B8791A"/></linearGradient></defs></svg><span>Beacon</span></div>
+    <a class="navlink" href="host.html">Dashboard</a>
     <a class="navlink" href="present.html" id="navHome">Home</a>
     <a class="navlink current" href="studies.html" id="navStudies">Studies</a>
     <a class="navlink" href="settings.html" id="navSettings">Settings</a>
@@ -26,8 +27,9 @@
 </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script><script src="lamp.js"></script>
+<script src="config.js"></script><script src="lamp.js"></script><script src="feud-ui.js"></script>
 <script>
+let REC=null,DT=null;
 let Q=[],cur=null,active=0,DEF={time:20,pts:1000};
 g('navHome').innerHTML=ICONS.home+' Home';g('navStudies').innerHTML=ICONS.studies+' Studies';g('navSettings').innerHTML=ICONS.settings+' Settings';
 const KINDS={multiple_choice:'Multiple choice',true_false:'True / False',poll:'Poll (no score)',rating:'Rating 1-5',word_cloud:'Word cloud'};
@@ -78,11 +80,15 @@ async function open(id){const{data:s}=await sb.from('studies').select('*').eq('i
    opts:q.kind==='multiple_choice'||q.kind==='poll'?[...q.options,'','','',''].slice(0,4):['','','',''],
    correct:km[q.id]??0,time:q.time_limit_seconds,pts:q.points,
    scaleLo:q.kind==='rating'?q.options[0]:'Strongly disagree',scaleHi:q.kind==='rating'?q.options[1]:'Strongly agree'}));
- if(!Q.length)Q.push(blank());render()}
+ if(!Q.length)Q.push(blank());
+ REC=null;const dr=Draft.load('study:'+id);if(dr&&dr.data&&Array.isArray(dr.data.Q)){const same=JSON.stringify(dr.data.Q)===JSON.stringify(Q)&&(dr.data.title||'')===(s.title||'');if(!same)REC=dr}
+ render()}
 function render(){g('list').classList.add('hide');const e=g('edit');e.classList.remove('hide');
  const q=Q[active]||blank();const poll=q.kind==='poll',choice=q.kind==='multiple_choice'||q.kind==='true_false'||q.kind==='poll';
  e.innerHTML=`<button class="alt" data-back="1" style="max-width:160px">&larr; All studies</button>
  <input id="st" value="${esc(cur.title)}" aria-label="Study title" maxlength="120" placeholder="Study title">
+ ${REC?`<div class="recbar"><span>We found unsaved changes from ${Draft.when(REC.at)} on this device.</span><button class="primary" data-rrest="1">Restore them</button><button class="alt" data-rdisc="1">Discard</button></div>`:''}
+ <div class="toolbar"><button class="alt" data-bulk="1">Paste questions</button><span class="sv" id="svs"></span></div>
  <div class="shell">
   <div class="slides">${Q.map((x,i)=>`<div class="slide-thumb ${i===active?'active':''}" data-go="${i}"><span class="num">${i+1}</span><div class="txt">${esc(x.prompt||'Untitled question')}</div><span class="kindtag">${KINDS[x.kind]}</span></div>`).join('')}
    <button class="alt" data-add="1">+ Add question</button>
@@ -123,7 +129,7 @@ document.addEventListener('change',e=>{const t=e.target,q=cq();if(!q)return;
 document.addEventListener('click',async e=>{const d=e.target.dataset;
  if(d.new){const{data}=await sb.from('studies').insert({title:'Untitled study'}).select('id').single();open(data.id)}
  if(d.open)open(d.open);if(d.back)showList();if(d.dupst)dupStudy(d.dupst);
- if(d.delst&&confirm('Delete this study and its questions?')){await sb.from('studies').delete().eq('id',d.delst);showList()}
+ if(d.delst&&await Dlg.confirm({title:'Delete this study?',body:'This deletes the study and all of its questions. It cannot be undone. Games already played are not affected.',ok:'Delete study',danger:true,word:'DELETE'})){await sb.from('studies').delete().eq('id',d.delst);Draft.clear('study:'+d.delst);showList()}
  if(d.go!==undefined){active=+d.go;render()}
  if(d.add){Q.push(blank());active=Q.length-1;render()}
  if(d.ai){openQChat()}
@@ -131,8 +137,21 @@ document.addEventListener('click',async e=>{const d=e.target.dataset;
  if(d.up){if(active>0){[Q[active-1],Q[active]]=[Q[active],Q[active-1]];active--;render()}}
  if(d.dn){if(active<Q.length-1){[Q[active+1],Q[active]]=[Q[active],Q[active+1]];active++;render()}}
  if(d.dup){Q.splice(active+1,0,{...cq(),id:undefined,opts:[...cq().opts]});active++;render()}
- if(d.del&&Q.length>1&&confirm('Delete this question?')){Q.splice(active,1);active=Math.max(0,active-1);render()}
- if(d.save)save()});
+ if(d.del&&Q.length>1&&await Dlg.confirm({title:'Delete question '+(active+1)+'?',body:'It is removed from the study when you save.',ok:'Delete question',danger:true})){Q.splice(active,1);active=Math.max(0,active-1);render()}
+ if(d.bulk)await bulkPaste();
+ if(d.rrest){restoreDraft()}
+ if(d.rdisc){Draft.clear('study:'+cur.id);REC=null;render()}
+ if(d.save)save();
+ if(cur&&!g('edit').classList.contains('hide'))scheduleDraft()});
+document.addEventListener('input',()=>{if(cur&&!g('edit').classList.contains('hide'))scheduleDraft()});
+document.addEventListener('change',()=>{if(cur&&!g('edit').classList.contains('hide'))scheduleDraft()});
+function scheduleDraft(){clearTimeout(DT);const s=g('svs');if(s){s.textContent='Saving draft...';s.className='sv'}DT=setTimeout(()=>{if(!cur)return;const t=Draft.save('study:'+cur.id,{title:(g('st')||{}).value||cur.title,Q,active});const s=g('svs');if(s){s.textContent=t?'Draft saved on this device at '+Draft.when(t)+'. Click Save study to keep it.':'Could not save a draft on this device.';s.className='sv'+(t?' ok':'')}},700)}
+function restoreDraft(){if(!REC)return;Q=REC.data.Q;cur.title=REC.data.title||cur.title;active=Math.min(REC.data.active||0,Q.length-1);REC=null;render()}
+async function bulkPaste(){const t=await Dlg.text({title:'Paste questions',body:'One question per block, with a blank line between blocks. The first line is the question, then the options. Put * next to the correct option, or add a line like Answer: B.',placeholder:'Which book comes first?\n*Genesis\nExodus\nPsalms\nMatthew\n\nWho built the ark?\nMoses\n*Noah\nDavid',ok:'Add questions'});
+ if(!t||!t.trim())return;const r=Bulk.quiz(t,DEF);
+ if(!r.items.length){await Dlg.alert({title:'Nothing to add',body:'I could not find a complete question. Each block needs a question and at least 2 options.',list:r.warn});return}
+ const wb=Q.length===1&&!Q[0].prompt.trim();Q=wb?r.items:Q.concat(r.items);active=Q.length-r.items.length;render();
+ await Dlg.alert({title:'Added '+r.items.length+(r.items.length===1?' question':' questions'),body:r.warn.length?'Please check these:':'Review them, then click Save study.',list:r.warn})}
 function validate(){for(const[i,q]of Q.entries()){
   if(!q.prompt.trim())return`Question ${i+1}: add the question text.`;
   if(q.kind==='multiple_choice'||q.kind==='poll'){const filled=q.opts.filter(o=>o.trim());if(filled.length<2)return`Question ${i+1}: add at least 2 options.`;
@@ -156,7 +175,7 @@ async function save(){const m=g('m');m.textContent='';const bad=validate();if(ba
   if(id){const{error}=await sb.from('questions').update(body).eq('id',id);if(error)return m.textContent='Save failed: '+error.message}
   else{const{data,error}=await sb.from('questions').insert(body).select('id').single();if(error)return m.textContent='Save failed: '+error.message;id=q.id=data.id}
   if(r.ci===null)await sb.from('question_keys').delete().eq('question_id',id);else await sb.from('question_keys').upsert({question_id:id,correct_index:r.ci})}
- await open(cur.id);g('m').textContent='Saved.'}
+ clearTimeout(DT);Draft.clear('study:'+cur.id);await open(cur.id);g('m').textContent='Saved.'}
 async function dupStudy(id){const{data:s}=await sb.from('studies').select('*').eq('id',id).single();
  const{data:n}=await sb.from('studies').insert({title:'Copy of '+s.title,description:s.description}).select('id').single();
  const{data:qs}=await sb.from('questions').select('*').eq('study_id',id).order('position');
